@@ -11,7 +11,7 @@ import type { MapVisualStyle } from '../../state/experienceStore';
 
 interface Interactive3DTemaMapProps {
   externalFocus?: { lng: number; lat: number; id: string } | null;
-  onInspectPhoto: (photo: ArchivePhoto) => void;
+  onInspectPhoto: (photo: ArchivePhoto, collection?: ArchivePhoto[]) => void;
   onOpenCommunityDossier: (communityId: string) => void;
 }
 
@@ -169,7 +169,7 @@ export function Interactive3DTemaMap({
   return (
     <section
       id="interactive-3d-map"
-      className="relative w-full bg-[#0A0A0B] py-28 sm:py-36 hairline-t"
+      className="relative w-full bg-[#0B1117] py-28 sm:py-36 hairline-t"
     >
       <div className="max-w-[1440px] mx-auto px-6 sm:px-12">
         {/* Clean Editorial Map Header */}
@@ -273,8 +273,9 @@ export function Interactive3DTemaMap({
               {activePhotos[0] && (
                 <button
                   type="button"
-                  onClick={() => onInspectPhoto(activePhotos[0])}
+                  onClick={() => onInspectPhoto(activePhotos[0], activePhotos)}
                   className="block w-full aspect-[16/10] overflow-hidden bg-[#141416] cursor-zoom-in"
+                  data-cursor="VIEW"
                   aria-label={`Inspect ${activePhotos[0].title}`}
                 >
                   <img
@@ -329,8 +330,9 @@ export function Interactive3DTemaMap({
                       <button
                         key={p.id}
                         type="button"
-                        onClick={() => onInspectPhoto(p)}
+                        onClick={() => onInspectPhoto(p, activePhotos)}
                         className="aspect-[16/10] overflow-hidden bg-[#141416] cursor-zoom-in"
+                        data-cursor="VIEW"
                       >
                         <img
                           src={p.src}

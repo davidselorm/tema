@@ -1,65 +1,187 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
   ALL_ARCHIVE_PHOTOS,
+  EXHIBITION_PHOTO_IDS,
+  MEDIA_ARCHIVE,
   type ArchivePhoto,
   type GalleryTheme,
 } from '../../data/mediaArchive';
 
+gsap.registerPlugin(ScrollTrigger);
+
 interface PhotographicGallerySectionProps {
-  onInspectPhoto: (photo: ArchivePhoto) => void;
+  onInspectPhoto: (photo: ArchivePhoto, collection?: ArchivePhoto[]) => void;
 }
 
-const THEMES: { id: 'all' | GalleryTheme; label: string }[] = [
-  { id: 'all', label: `All (${ALL_ARCHIVE_PHOTOS.length})` },
-  { id: 'maritime', label: 'Maritime' },
-  { id: 'heritage', label: 'Heritage' },
-  { id: 'communities', label: 'Communities' },
-  { id: 'industry', label: 'Industry' },
-  { id: 'coast', label: 'Coastline' },
-  { id: 'people', label: 'People' },
+const THEME_FILTERS: Array<{ label: string; value: 'ALL' | GalleryTheme }> = [
+  { label: 'All Plates', value: 'ALL' },
+  { label: 'Aerials', value: 'aerials' },
+  { label: 'Maritime', value: 'maritime' },
+  { label: 'Coastline', value: 'coast' },
+  { label: 'Communities', value: 'communities' },
+  { label: 'People', value: 'people' },
+  { label: 'Heritage', value: 'heritage' },
+  { label: 'Industry', value: 'industry' },
 ];
 
+/**
+ * Counter-Scrolling Multi-Column Parallax Exhibition Wall.
+ * On desktop, the center column glides smoothly against the outer columns during scroll,
+ * giving the photographic exhibition kinetic depth and museum poise.
+ */
 export function PhotographicGallerySection({
   onInspectPhoto,
 }: PhotographicGallerySectionProps) {
-  const [activeTheme, setActiveTheme] = useState<'all' | GalleryTheme>('all');
+  const [filter, setFilter] = useState<'ALL' | GalleryTheme>('ALL');
+  const [showCompleteArchive, setShowCompleteArchive] = useState(false);
 
-  const photos = useMemo(
-    () =>
-      activeTheme === 'all'
-        ? ALL_ARCHIVE_PHOTOS
-        : ALL_ARCHIVE_PHOTOS.filter((p) => p.theme === activeTheme),
-    [activeTheme],
+  const wallRef = useRef<HTMLDivElement>(null);
+  const colCenterRef = useRef<HTMLDivElement>(null);
+
+  const basePhotos = useMemo(() => {
+    if (showCompleteArchive) return ALL_ARCHIVE_PHOTOS;
+    return EXHIBITION_PHOTO_IDS.map((id) => MEDIA_ARCHIVE[id]).filter(
+      (p): p is ArchivePhoto => Boolean(p),
+    );
+  }, [showCompleteArchive]);
+
+  const visiblePhotos = useMemo(() => {
+    if (filter === 'ALL') return basePhotos;
+    // When filtering a specific theme, pull from the entire 60-plate archive so Communities shows all 26!
+    return ALL_ARCHIVE_PHOTOS.filter((p) => p.theme === filter);
+  }, [basePhotos, filter]);
+
+  const columns = useMemo(() => {
+    const c0: ArchivePhoto[] = [];
+    const c1: ArchivePhoto[] = [];
+    const c2: ArchivePhoto[] = [];
+    visiblePhotos.forEach((p, idx) => {
+      if (idx % 3 === 0) c0.push(p);
+      else if (idx % 3 === 1) c1.push(p);
+      else c2.push(p);
+    });
+    return [c0, c1, c2];
+  }, [visiblePhotos]);
+
+  useEffect(() => {
+    const wall = wallRef.current;
+    const center = colCenterRef.current;
+    if (!wall || !center) return;
+
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isDesktop = window.innerWidth >= 1024;
+    if (reduced || !isDesktop) return;
+
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        center,
+        { y: 48 },
+        {
+          y: -72,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: wall,
+            start: 'top bottom',
+            end: 'bottom top',
+            scrub: true,
+          },
+        },
+      );
+    }, wallRef);
+
+    return () => ctx.revert();
+  }, [filter, showCompleteArchive]);
+
+  const renderCard = (photo: ArchivePhoto) => (
+    <figure key={photo.id} className="group">
+      <button
+        type="button"
+        onClick={() => onInspectPhoto(photo, visiblePhotos)}
+        className={`relative block w-full overflow-hidden bg-[#101114] text-left ${
+          photo.orientation === 'portrait'
+            ? 'aspect-[3/4]'
+            : photo.orientation === 'wide'
+              ? 'aspect-[16/9]'
+              : 'aspect-[4/3]'
+        }`}
+        data-cursor="VIEW"
+      >
+        <img
+          src={photo.src}
+          alt={photo.alt}
+          loading="lazy"
+          className={`${
+            photo.medium === 'aerial-plate' ? 'cinema-plate-aerial' : 'cinema-plate'
+          } h-full w-full object-cover group-hover:scale-[1.05]`}
+        />
+      </button>
+      <figcaption className="mt-3 flex items-baseline justify-between gap-3">
+        <div className="min-w-0">
+          <p className="truncate font-editorial text-lg font-light text-[#F3EFE6] group-hover:text-[#C8A26A]">
+            {photo.title}
+          </p>
+          <p className="truncate font-mono-spatial text-[9px] uppercase tracking-[0.2em] text-[#8F8C84]">
+            {photo.locationLabel}
+          </p>
+        </div>
+        <span className="shrink-0 font-mono-spatial text-[9px] uppercase tracking-[0.16em] text-[#8F8C84]">
+          {photo.medium === 'aerial-plate' ? 'Aerial' : photo.medium}
+        </span>
+      </figcaption>
+    </figure>
   );
 
   return (
     <section
       id="gallery"
-      className="relative w-full bg-[#111113] py-28 sm:py-40 hairline-t"
+      className="relative w-full border-t border-[#F3EFE6]/10 bg-[#07080A] py-24 text-[#F3EFE6] sm:py-36"
     >
-      <div className="max-w-[1440px] mx-auto px-6 sm:px-12">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-14">
+      <div className="mx-auto max-w-[1520px] px-6 sm:px-12">
+        <div className="flex flex-col justify-between gap-8 border-b border-[#F3EFE6]/12 pb-10 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
-            <p className="text-[11px] uppercase tracking-[0.3em] text-[#C8A26A] mb-4">
-              Visual Archive · Verified Tema Photography
+            <p className="font-mono-spatial text-[10px] uppercase tracking-[0.34em] text-[#C8A26A]">
+              VISUAL ARCHIVE · {ALL_ARCHIVE_PHOTOS.length} VERIFIED TEMA PLATES
             </p>
-            <h2 className="font-editorial font-light text-[clamp(2.8rem,6vw,5.2rem)] leading-[0.95] text-[#F4F0E8]">
-              The <span className="italic text-[#C8A26A]">Exhibition</span>
+            <h2 className="font-editorial mt-3 text-[clamp(2.8rem,6.5vw,5.6rem)] font-light leading-[0.94] text-[#F3EFE6]">
+              The Tema <span className="italic text-[#C8A26A]">Exhibition</span>
             </h2>
+            <p className="mt-4 text-sm leading-relaxed text-[#8F8C84] sm:text-base">
+              Drone panoramas, maritime photography, street portraits, 1911 archival plates, and
+              sub-meter aerial photography spanning every district and community of Tema. Click any
+              plate to inspect at full resolution with full source attribution.
+            </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-7 gap-y-3">
-            {THEMES.map((t) => {
-              const active = activeTheme === t.id;
+          <button
+            type="button"
+            onClick={() => {
+              setFilter('ALL');
+              setShowCompleteArchive((v) => !v);
+            }}
+            className="self-start border border-[#F3EFE6]/22 px-4 py-2.5 font-mono-spatial text-[10px] uppercase tracking-[0.24em] text-[#F3EFE6] transition-colors hover:border-[#C8A26A] hover:text-[#C8A26A] lg:self-end"
+          >
+            {showCompleteArchive
+              ? `Show Curated Exhibition (${EXHIBITION_PHOTO_IDS.length})`
+              : `Expand All ${ALL_ARCHIVE_PHOTOS.length} Plates (Incl. All 26 Aerials)`}
+          </button>
+        </div>
+
+        {/* Category Filters */}
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 pb-10">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2.5">
+            {THEME_FILTERS.map((t) => {
+              const active = filter === t.value;
               return (
                 <button
-                  key={t.id}
+                  key={t.value}
                   type="button"
-                  onClick={() => setActiveTheme(t.id)}
-                  className={`pb-1.5 text-[11px] uppercase tracking-[0.2em] border-b transition-colors cursor-pointer ${
+                  onClick={() => setFilter(t.value)}
+                  className={`pb-1 font-mono-spatial text-[10px] uppercase tracking-[0.22em] transition-colors ${
                     active
-                      ? 'text-[#F4F0E8] border-[#C8A26A]'
-                      : 'text-[#8E8B84] border-transparent hover:text-[#F4F0E8]'
+                      ? 'border-b border-[#C8A26A] text-[#F3EFE6]'
+                      : 'text-[#8F8C84] hover:text-[#F3EFE6]'
                   }`}
                 >
                   {t.label}
@@ -67,55 +189,23 @@ export function PhotographicGallerySection({
               );
             })}
           </div>
+          <span className="font-mono-spatial text-[10px] uppercase tracking-[0.24em] text-[#8F8C84]">
+            {visiblePhotos.length} Plates Displayed
+          </span>
         </div>
 
-        {/* Pure Museum Photo Grid — Zero Overlaid Text, Zero Corner Badges */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-14">
-          {photos.map((photo, idx) => {
-            const spanWide = photo.orientation === 'wide' && idx % 4 === 0;
-            return (
-              <figure
-                key={photo.id}
-                className={`group ${spanWide ? 'md:col-span-2' : ''}`}
-              >
-                <button
-                  type="button"
-                  onClick={() => onInspectPhoto(photo)}
-                  className={`block w-full overflow-hidden bg-[#161618] cursor-zoom-in ${
-                    spanWide ? 'aspect-[21/9]' : 'aspect-[16/10]'
-                  }`}
-                  aria-label={`View ${photo.title}`}
-                >
-                  <img
-                    src={photo.src}
-                    alt={photo.alt}
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-full object-cover transition-transform duration-1000 ease-out group-hover:scale-[1.04]"
-                  />
-                </button>
+        {/* Desktop 3-Column Counter-Scrolling Parallax Wall */}
+        <div ref={wallRef} className="hidden gap-8 lg:grid lg:grid-cols-3">
+          <div className="space-y-12">{columns[0].map(renderCard)}</div>
+          <div ref={colCenterRef} className="space-y-12" style={{ willChange: 'transform' }}>
+            {columns[1].map(renderCard)}
+          </div>
+          <div className="space-y-12">{columns[2].map(renderCard)}</div>
+        </div>
 
-                <figcaption className="mt-3.5 flex items-baseline justify-between gap-4">
-                  <div>
-                    <div className="font-editorial text-lg text-[#F4F0E8] font-light">
-                      {photo.title}
-                    </div>
-                    <div className="text-[11px] text-[#5E5C57] mt-0.5">
-                      {photo.locationLabel}
-                    </div>
-                  </div>
-                  <a
-                    href={photo.sourceUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[10px] uppercase tracking-[0.16em] text-[#8E8B84] hover:text-[#C8A26A] transition-colors shrink-0"
-                  >
-                    {photo.credit} ↗
-                  </a>
-                </figcaption>
-              </figure>
-            );
-          })}
+        {/* Mobile / Tablet Responsive Grid */}
+        <div className="grid gap-8 sm:grid-cols-2 lg:hidden">
+          {visiblePhotos.map(renderCard)}
         </div>
       </div>
     </section>

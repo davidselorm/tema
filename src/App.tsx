@@ -3,21 +3,25 @@ import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Preloader } from './components/ui/Preloader';
+import { CinemaCursor } from './components/ui/CinemaCursor';
 import { NavigationHUD } from './components/ui/NavigationHUD';
 import { PhotoLightbox } from './components/ui/PhotoLightbox';
 import { HeroSection } from './components/sections/HeroSection';
-import { AerialFlightInterlude } from './components/map/AerialFlightInterlude';
+import {
+  AerialFlightInterlude,
+  type AerialFlightStop,
+} from './components/map/AerialFlightInterlude';
 import { CinematicChapterSection } from './components/sections/CinematicChapterSection';
 import { CommunitiesExplorerSection } from './components/communities/CommunitiesExplorerSection';
 import { AssociatedSettlementsSection } from './components/communities/AssociatedSettlementsSection';
 import { Interactive3DTemaMap } from './components/map/Interactive3DTemaMap';
 import { PhotographicGallerySection } from './components/sections/PhotographicGallerySection';
 import { AboutFooter, FinaleBanner } from './components/sections/FinaleAndAboutSection';
-import { CHAPTERS_10 } from './data/chapters10';
+import { AERIAL_DESCENT_STOPS, CHAPTERS_10 } from './data/chapters10';
 import { MEDIA_ARCHIVE, type ArchivePhoto } from './data/mediaArchive';
 import type { CommunityRecord } from './data/communities26';
 import type { AssociatedSettlement } from './data/associatedSettlements';
-import type { MapCameraPose } from './state/experienceStore';
+import { experienceState } from './state/experienceStore';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -25,7 +29,10 @@ export function App() {
   const [preloaderDone, setPreloaderDone] = useState(false);
   const [activeChapterIndex, setActiveChapterIndex] = useState(0);
   const [scrollProgress, setScrollProgress] = useState(0);
-  const [inspectedPhoto, setInspectedPhoto] = useState<ArchivePhoto | null>(null);
+  const [lightboxState, setLightboxState] = useState<{
+    photo: ArchivePhoto;
+    collection?: ArchivePhoto[];
+  } | null>(null);
   const [selectedCommunityId, setSelectedCommunityId] = useState<string | null>(null);
   const [mapFocusTarget, setMapFocusTarget] = useState<{
     lng: number;
@@ -35,58 +42,79 @@ export function App() {
 
   const lenisRef = useRef<Lenis | null>(null);
 
-  // Three dedicated 100vh uninterrupted 3D Aerial Flight Sequences
-  const descentFlightWaypoints = useMemo<MapCameraPose[]>(
+  // Eastern Corridor & Intermodal Horizon 3D Satellite Flight before Chapter 10
+  const horizonFlightStops = useMemo<AerialFlightStop[]>(
     () => [
-      { lng: -0.006, lat: 5.605, zoom: 11.2, pitch: 18, bearing: -14 },
-      { lng: 0.004, lat: 5.629, zoom: 13.8, pitch: 54, bearing: -24 },
-      { lng: 0.003, lat: 5.636, zoom: 15.2, pitch: 66, bearing: 10 },
+      {
+        id: 'motorway-stack',
+        step: '01 / 03',
+        title: 'Tema Motorway Stack Interchange',
+        subtitle:
+          'Ascending above the 2020 multi-tier interchange linking Accra, Ashaiman, and Port of Tema.',
+        coords: "05°41'06\"N · 00°00'50\"W · ALT 1.2 KM",
+        pose: { lng: -0.0138, lat: 5.6849, zoom: 14.9, pitch: 62, bearing: 38 },
+      },
+      {
+        id: 'industrial-corridor',
+        step: '02 / 03',
+        title: 'Heavy Industrial & Rail Spine',
+        subtitle:
+          'Sweeping east across TOR, VALCO, Ghana Free Zones, and the 96.7 km Tema–Mpakadan standard-gauge railway.',
+        coords: "05°40'50\"N · 00°01'55\"E · ALT 1.4 KM",
+        pose: { lng: 0.024, lat: 5.680, zoom: 14.2, pitch: 60, bearing: 18 },
+      },
+      {
+        id: 'eastern-frontier',
+        step: '03 / 03',
+        title: 'Communities 25–26 & AfCFTA Horizon',
+        subtitle:
+          'Rising over TDC’s modern eastern housing frontier toward Kpone, Dawhenya, and Volta Lake.',
+        coords: "05°44'12\"N · 00°02'12\"E · ALT 2.6 KM",
+        pose: { lng: 0.036, lat: 5.736, zoom: 13.0, pitch: 54, bearing: -10 },
+      },
     ],
     [],
   );
 
-  const communitiesFlightWaypoints = useMemo<MapCameraPose[]>(
-    () => [
-      { lng: -0.056, lat: 5.625, zoom: 13.6, pitch: 56, bearing: 32 },
-      { lng: -0.015, lat: 5.654, zoom: 13.2, pitch: 58, bearing: 8 },
-      { lng: 0.032, lat: 5.728, zoom: 13.0, pitch: 60, bearing: -12 },
-    ],
+  const handleInspectPhoto = useCallback(
+    (photo: ArchivePhoto, collection?: ArchivePhoto[]) => {
+      setLightboxState({ photo, collection });
+    },
     [],
   );
 
-  const horizonFlightWaypoints = useMemo<MapCameraPose[]>(
-    () => [
-      { lng: -0.015, lat: 5.685, zoom: 14.3, pitch: 62, bearing: 42 },
-      { lng: 0.016, lat: 5.676, zoom: 14.1, pitch: 62, bearing: 18 },
-      { lng: 0.038, lat: 5.732, zoom: 12.6, pitch: 52, bearing: -8 },
-    ],
-    [],
-  );
-
-  // Pause Lenis cleanly when full-screen Community Monograph or Photo Lightbox is open
+  // Pause Lenis cleanly when Full-Screen Community Monograph or Photo Lightbox is open
   useEffect(() => {
     const lenis = lenisRef.current;
     if (!lenis) return;
-    if (selectedCommunityId || inspectedPhoto) {
+    if (selectedCommunityId || lightboxState) {
       lenis.stop();
     } else {
       lenis.start();
     }
-  }, [selectedCommunityId, inspectedPhoto]);
+  }, [selectedCommunityId, lightboxState]);
 
-  // Smooth scrolling + ScrollTrigger chapter synchronization (initialized once)
+  // Lenis Smooth Scroll + GSAP ScrollTrigger Chapter & Velocity Synchronization
   useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const lenis = new Lenis({
-      duration: reduced ? 0.01 : 1.25,
+      duration: reduced ? 0.01 : 1.2,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: !reduced,
-      touchMultiplier: 1.3,
+      touchMultiplier: 1.35,
     });
     lenisRef.current = lenis;
 
     let lastPct = -1;
-    const onScroll = ({ progress }: { progress: number }) => {
+    const onScroll = ({
+      progress,
+      velocity,
+    }: {
+      progress: number;
+      velocity: number;
+    }) => {
+      experienceState.scrollProgress = progress;
+      experienceState.scrollVelocity = velocity;
       ScrollTrigger.update();
       const rounded = Math.round(progress * 200) / 200;
       if (rounded !== lastPct) {
@@ -112,15 +140,19 @@ export function App() {
       triggers.push(
         ScrollTrigger.create({
           trigger: el,
-          start: 'top 52%',
-          end: 'bottom 48%',
+          start: 'top 50%',
+          end: 'bottom 50%',
           onEnter: () => setActiveChapterIndex(idx),
           onEnterBack: () => setActiveChapterIndex(idx),
         }),
       );
     });
 
+    // Refresh ScrollTrigger once images & fonts settle
+    const refreshTimer = window.setTimeout(() => ScrollTrigger.refresh(), 650);
+
     return () => {
+      window.clearTimeout(refreshTimer);
       triggers.forEach((t) => t.kill());
       gsap.ticker.remove(tick);
       lenis.off('scroll', onScroll);
@@ -133,7 +165,7 @@ export function App() {
     const el = document.getElementById(id);
     if (!el) return;
     if (lenisRef.current) {
-      lenisRef.current.scrollTo(el, { duration: 1.45 });
+      lenisRef.current.scrollTo(el, { duration: 1.4 });
     } else {
       el.scrollIntoView({ behavior: 'smooth' });
     }
@@ -156,9 +188,10 @@ export function App() {
   );
 
   return (
-    <div className="relative min-h-screen bg-[#0A0A0B] text-[#F4F0E8]">
+    <div className="relative min-h-screen bg-[#07080A] text-[#F3EFE6]">
       {!preloaderDone && <Preloader onComplete={() => setPreloaderDone(true)} />}
 
+      <CinemaCursor />
       <div className="cinema-grain" aria-hidden="true" />
 
       <NavigationHUD
@@ -168,129 +201,119 @@ export function App() {
       />
 
       <main className="relative">
-        {/* Full-Bleed Cinema Poster Opening */}
+        {/* ACT I — SHUTTER PORTAL HERO (285vh Pinned Aperture -> 3-Frame Cinema Sequence) */}
         <HeroSection
           ready={preloaderDone}
           onBeginDescent={() => scrollToSection('aerial-descent')}
         />
 
-        {/* Dedicated 100vh Uninterrupted 3D Aerial Descent: Gulf of Guinea -> Port of Tema -> Community 1 */}
+        {/* ACT II — PINNED 5-STOP LIVE 3D SATELLITE FLIGHT ACROSS TEMA */}
         <AerialFlightInterlude
           id="aerial-descent"
-          eyebrow="Aerial Descent · 0°00′ Longitude"
-          title="Approaching the Harbour City"
-          caption="Descending from the Gulf of Guinea across the granite breakwaters of Port of Tema toward Community 1 on the Prime Meridian."
-          waypoints={descentFlightWaypoints}
-          fallbackPhotoSrc={MEDIA_ARCHIVE.sakumonoOcean.src}
-          fallbackPhotoAlt={MEDIA_ARCHIVE.sakumonoOcean.alt}
+          eyebrow="LIVE 3D AERIAL DESCENT · ESRI / MAXAR + 3D BUILDINGS"
+          stops={AERIAL_DESCENT_STOPS}
+          fallbackPhotoSrc={MEDIA_ARCHIVE.aerialPortTerminal3.src}
+          fallbackPhotoAlt={MEDIA_ARCHIVE.aerialPortTerminal3.alt}
+          heightClass="h-[340vh]"
         />
 
-        {/* Chapters 01–04: Introduction, Origin, The Harbour, Industrial City */}
+        {/* CH 01 — THE GRAND INTRODUCTION (Obsidian · Shutter-Curtain Cinema) */}
         <CinematicChapterSection
           chapter={CHAPTERS_10[0]}
-          onInspectPhoto={setInspectedPhoto}
-          tone="obsidian"
+          onInspectPhoto={handleInspectPhoto}
         />
+
+        {/* CH 02 — THE ORIGIN (Warm Ivory · Sticky Split-Screen Parallax Monograph) */}
         <CinematicChapterSection
           chapter={CHAPTERS_10[1]}
-          onInspectPhoto={setInspectedPhoto}
-          tone="charcoal"
+          onInspectPhoto={handleInspectPhoto}
         />
+
+        {/* CH 03 — THE HARBOUR (Obsidian · Shutter-Curtain Multi-Frame Cinema) */}
         <CinematicChapterSection
           chapter={CHAPTERS_10[2]}
-          onInspectPhoto={setInspectedPhoto}
-          tone="obsidian"
+          onInspectPhoto={handleInspectPhoto}
         />
+
+        {/* CH 04 — THE INDUSTRIAL CITY (Atlantic Slate · 3D Z-Depth Sticky Stacking Plates) */}
         <CinematicChapterSection
           chapter={CHAPTERS_10[3]}
-          onInspectPhoto={setInspectedPhoto}
-          tone="charcoal"
+          onInspectPhoto={handleInspectPhoto}
         />
 
-        {/* Dedicated 100vh 3D Flight Across the 26 Communities Grid */}
-        <AerialFlightInterlude
-          id="aerial-communities"
-          eyebrow="Aerial Survey · Communities 01 — 26"
-          title="The Geometry of Ekistics"
-          caption="Gliding from coastal Sakumono across the diagonal Doxiadis grid of central Tema toward the northern and eastern frontier in Kpone."
-          waypoints={communitiesFlightWaypoints}
-          fallbackPhotoSrc={MEDIA_ARCHIVE.sakumonoWide.src}
-          fallbackPhotoAlt={MEDIA_ARCHIVE.sakumonoWide.alt}
-          showLabels
-        />
-
-        {/* Chapter 05: The 26 Communities + Complete Interactive Monograph Index + Wider Tema */}
+        {/* CH 05 — THE 26 COMMUNITIES (Warm Ivory · Pinned Horizontal Velocity-Skewed Reel) */}
         <CinematicChapterSection
           chapter={CHAPTERS_10[4]}
-          onInspectPhoto={setInspectedPhoto}
-          tone="obsidian"
+          onInspectPhoto={handleInspectPhoto}
         />
 
+        {/* COMPLETE 26-COMMUNITY WARM IVORY ATLAS (Hover Image Follower + Contact Sheet + Fullscreen Monograph) */}
         <CommunitiesExplorerSection
           selectedCommunityId={selectedCommunityId}
           onSelectCommunityId={setSelectedCommunityId}
-          onInspectPhoto={setInspectedPhoto}
+          onInspectPhoto={handleInspectPhoto}
           onFlyMain3DMap={handleFlyMain3DMapToCommunity}
         />
 
+        {/* WIDER TEMA & ASSOCIATED SETTLEMENTS (Atlantic Slate · Explicit Administrative Distinction) */}
         <AssociatedSettlementsSection
-          onInspectPhoto={setInspectedPhoto}
+          onInspectPhoto={handleInspectPhoto}
           onFly3DSettlement={handleFlyMain3DMapToSettlement}
         />
 
-        {/* Chapters 06–09: The People, Coastline, Culture & Heritage, Education & Development */}
+        {/* CH 06 — THE PEOPLE (Obsidian · Sticky Split-Screen Parallax Portraits) */}
         <CinematicChapterSection
           chapter={CHAPTERS_10[5]}
-          onInspectPhoto={setInspectedPhoto}
-          tone="obsidian"
+          onInspectPhoto={handleInspectPhoto}
         />
+
+        {/* CH 07 — THE COASTLINE (Obsidian · 4K Drone Shutter-Curtain Cinema) */}
         <CinematicChapterSection
           chapter={CHAPTERS_10[6]}
-          onInspectPhoto={setInspectedPhoto}
-          tone="charcoal"
+          onInspectPhoto={handleInspectPhoto}
         />
+
+        {/* CH 08 — CULTURE AND HERITAGE (Warm Ivory · Widescreen Editorial Triptych) */}
         <CinematicChapterSection
           chapter={CHAPTERS_10[7]}
-          onInspectPhoto={setInspectedPhoto}
-          tone="obsidian"
+          onInspectPhoto={handleInspectPhoto}
         />
+
+        {/* CH 09 — EDUCATION AND DEVELOPMENT (Atlantic Slate · Split Parallax Civic Aerials) */}
         <CinematicChapterSection
           chapter={CHAPTERS_10[8]}
-          onInspectPhoto={setInspectedPhoto}
-          tone="charcoal"
+          onInspectPhoto={handleInspectPhoto}
         />
 
-        {/* Dedicated 100vh 3D Flight Along the Motorway, Heavy Industrial Belt & Standard-Gauge Rail */}
+        {/* LIVE 3D FLIGHT — MOTORWAY STACK, INDUSTRIAL RAIL & EASTERN FRONTIER */}
         <AerialFlightInterlude
           id="aerial-horizon"
-          eyebrow="Aerial Corridor · Rail & Expressway"
-          title="The Eastern Horizon"
-          caption="Tracing the Tema Motorway Interchange, the eastern industrial estate, and the 96.7 km Tema–Mpakadan standard-gauge railway toward Volta Lake."
-          waypoints={horizonFlightWaypoints}
-          fallbackPhotoSrc={MEDIA_ARCHIVE.motorway.src}
-          fallbackPhotoAlt={MEDIA_ARCHIVE.motorway.alt}
+          eyebrow="LIVE 3D CORRIDOR FLIGHT · RAIL, MOTORWAY & EASTERN GROWTH"
+          stops={horizonFlightStops}
+          fallbackPhotoSrc={MEDIA_ARCHIVE.aerialMotorwayInterchange.src}
+          fallbackPhotoAlt={MEDIA_ARCHIVE.aerialMotorwayInterchange.alt}
           showCorridors
           showLabels
+          heightClass="h-[240vh]"
         />
 
-        {/* Chapter 10: The Future */}
+        {/* CH 10 — THE FUTURE (Obsidian · 3D Z-Depth Sticky Stacking Plates) */}
         <CinematicChapterSection
           chapter={CHAPTERS_10[9]}
-          onInspectPhoto={setInspectedPhoto}
-          tone="obsidian"
+          onInspectPhoto={handleInspectPhoto}
         />
 
-        {/* Standalone Interactive 3D Map Explorer */}
+        {/* STANDALONE INTERACTIVE 3D MAP OF TEMA (All 26 Communities + 9 Zones) */}
         <Interactive3DTemaMap
           externalFocus={mapFocusTarget}
-          onInspectPhoto={setInspectedPhoto}
+          onInspectPhoto={handleInspectPhoto}
           onOpenCommunityDossier={(id) => setSelectedCommunityId(id)}
         />
 
-        {/* Full Untouched Curated Photographic Exhibition */}
-        <PhotographicGallerySection onInspectPhoto={setInspectedPhoto} />
+        {/* COUNTER-SCROLLING PARALLAX PHOTOGRAPHIC EXHIBITION (All 60 Verified Tema Plates) */}
+        <PhotographicGallerySection onInspectPhoto={handleInspectPhoto} />
 
-        {/* Closing Cinema Statement & Colophon */}
+        {/* KINETIC MARQUEE, GRAND FINALE & COLOPHON */}
         <FinaleBanner
           onBackToTop={() => scrollToSection('hero')}
           onExploreMap={() => scrollToSection('interactive-3d-map')}
@@ -299,8 +322,12 @@ export function App() {
       </main>
 
       <PhotoLightbox
-        photo={inspectedPhoto}
-        onClose={() => setInspectedPhoto(null)}
+        photo={lightboxState?.photo ?? null}
+        collection={lightboxState?.collection}
+        onSelectPhoto={(next) =>
+          setLightboxState((prev) => (prev ? { ...prev, photo: next } : { photo: next }))
+        }
+        onClose={() => setLightboxState(null)}
       />
     </div>
   );

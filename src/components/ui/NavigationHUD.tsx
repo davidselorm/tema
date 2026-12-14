@@ -2,19 +2,19 @@ import { useEffect, useState } from 'react';
 import { CHAPTERS_10 } from '../../data/chapters10';
 
 interface NavigationHUDProps {
-  activeChapterIndex: number; // 0 = Hero, 1..10 = Chapters, 11 = Explore/Map
+  activeChapterIndex: number;
   scrollProgress: number;
-  onNavigateTo: (targetId: string) => void;
+  onNavigateTo: (sectionId: string) => void;
 }
 
-const NAV_LINKS = [
-  { label: 'Home', id: 'hero' },
-  { label: 'Explore Tema', id: 'interactive-3d-map' },
-  { label: '26 Communities', id: 'communities-26' },
-  { label: 'History', id: 'chapter-02' },
-  { label: 'Landmarks', id: 'associated-settlements' },
-  { label: 'Gallery', id: 'gallery' },
-  { label: 'About', id: 'about' },
+const PRIMARY_NAV = [
+  { label: 'Home', target: 'hero' },
+  { label: 'Explore Tema', target: 'interactive-3d-map' },
+  { label: '26 Communities', target: 'communities-directory' },
+  { label: 'History', target: 'chapter-02' },
+  { label: 'Landmarks', target: 'wider-tema' },
+  { label: 'Gallery', target: 'gallery' },
+  { label: 'About', target: 'about' },
 ];
 
 export function NavigationHUD({
@@ -22,27 +22,18 @@ export function NavigationHUD({
   scrollProgress,
   onNavigateTo,
 }: NavigationHUDProps) {
-  const [scrolled, setScrolled] = useState(false);
-  const [indexOpen, setIndexOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 48);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
-  useEffect(() => {
-    if (!indexOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIndexOpen(false);
+      if (e.key === 'Escape') setMenuOpen(false);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [indexOpen]);
+  }, []);
 
-  const jump = (id: string) => {
-    setIndexOpen(false);
+  const handleJump = (id: string) => {
+    setMenuOpen(false);
     onNavigateTo(id);
   };
 
@@ -53,162 +44,216 @@ export function NavigationHUD({
 
   return (
     <>
-      {/* Razor-thin 1px reading progress hairline at top viewport edge */}
-      <div className="fixed top-0 left-0 right-0 h-px z-50 bg-[#F4F0E8]/10 pointer-events-none">
+      {/* Top Progress Hairline */}
+      <div className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[2px] bg-transparent">
         <div
           className="h-full bg-[#C8A26A] transition-[width] duration-150 ease-out"
-          style={{ width: `${Math.round(scrollProgress * 100)}%` }}
+          style={{ width: `${Math.min(100, Math.max(0, scrollProgress * 100))}%` }}
         />
       </div>
 
-      {/* Whisper-quiet top navigation bar */}
-      <header
-        className={`fixed top-0 left-0 right-0 z-30 transition-all duration-500 ${
-          scrolled
-            ? 'bg-[#0A0A0B]/82 backdrop-blur-md border-b border-[#F4F0E8]/8'
-            : 'bg-gradient-to-b from-[#0A0A0B]/70 via-[#0A0A0B]/25 to-transparent'
-        }`}
-      >
-        <div className="max-w-[1440px] mx-auto px-6 sm:px-12 h-16 sm:h-20 flex items-center justify-between gap-6">
-          {/* Brand Wordmark */}
+      {/* Adaptive Editorial Header (mix-blend-difference stays crisp on BOTH Obsidian & Warm Ivory acts!) */}
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-40 px-5 py-5 text-[#F3EFE6] mix-blend-difference sm:px-10 sm:py-6">
+        <div className="mx-auto flex max-w-[1680px] items-center justify-between gap-4">
           <button
             type="button"
-            onClick={() => jump('hero')}
-            className="font-editorial text-xl sm:text-2xl tracking-[0.14em] text-[#F4F0E8] hover:text-[#C8A26A] transition-colors cursor-pointer"
+            onClick={() => handleJump('hero')}
+            className="pointer-events-auto group flex items-center gap-3 text-left"
+            data-cursor="TOP"
           >
-            TEMA
+            <span className="font-display text-xs font-semibold uppercase tracking-[0.28em]">
+              TEMA
+            </span>
+            <span className="hidden h-3 w-[1px] bg-[#F3EFE6]/40 sm:inline-block" />
+            <span className="hidden font-mono-spatial text-[10px] uppercase tracking-[0.22em] text-[#F3EFE6]/75 sm:inline-block">
+              05°38′N · 00°00′E
+            </span>
           </button>
 
-          {/* Clean Editorial Links */}
+          {/* Desktop Primary Nav */}
           <nav
             aria-label="Primary navigation"
-            className="hidden lg:flex items-center gap-8"
+            className="pointer-events-auto hidden items-center gap-7 lg:flex"
           >
-            {NAV_LINKS.map((item) => (
+            {PRIMARY_NAV.map((item) => (
               <button
-                key={item.id}
+                key={item.target}
                 type="button"
-                onClick={() => jump(item.id)}
-                className="text-[11px] uppercase tracking-[0.2em] text-[#F4F0E8]/75 hover:text-[#F4F0E8] transition-colors cursor-pointer"
+                onClick={() => handleJump(item.target)}
+                className="relative py-1 text-[11px] uppercase tracking-[0.2em] text-[#F3EFE6]/80 transition-colors hover:text-white"
               >
                 {item.label}
               </button>
             ))}
           </nav>
 
-          {/* Subtle Chapters / Menu trigger */}
-          <button
-            type="button"
-            onClick={() => setIndexOpen(true)}
-            className="text-[11px] uppercase tracking-[0.22em] text-[#F4F0E8]/85 hover:text-[#C8A26A] transition-colors cursor-pointer"
-          >
-            Chapters
-          </button>
+          {/* Right Controls: Active Chapter Readout + Index Overlay Trigger */}
+          <div className="pointer-events-auto flex items-center gap-5">
+            {activeChapter && (
+              <button
+                type="button"
+                onClick={() => setMenuOpen(true)}
+                className="hidden items-center gap-2 font-mono-spatial text-[10px] uppercase tracking-[0.22em] text-[#F3EFE6]/80 hover:text-white md:flex"
+                data-cursor="INDEX"
+              >
+                <span>{activeChapter.number}</span>
+                <span className="opacity-45">/</span>
+                <span className="max-w-[130px] truncate">{activeChapter.shortTitle}</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setMenuOpen((v) => !v)}
+              aria-expanded={menuOpen}
+              aria-label="Open Chapter Index and Navigation"
+              className="flex items-center gap-2.5 border border-[#F3EFE6]/35 px-3.5 py-1.5 font-mono-spatial text-[10px] uppercase tracking-[0.24em] transition-colors hover:bg-[#F3EFE6] hover:text-[#07080A]"
+              data-cursor={menuOpen ? 'CLOSE' : 'MENU'}
+            >
+              <span>{menuOpen ? 'Close' : 'Chapters'}</span>
+            </button>
+          </div>
         </div>
       </header>
 
-      {/* Whisper-quiet Persistent Chapter Indicator (Bottom Left, Desktop) */}
-      {activeChapter && (
-        <button
-          type="button"
-          onClick={() => setIndexOpen(true)}
-          className="fixed bottom-7 left-8 z-30 hidden lg:flex items-center gap-3 text-left group cursor-pointer mix-blend-difference"
-          aria-label="Open chapter index"
-        >
-          <span className="text-[11px] tracking-[0.22em] text-[#F4F0E8]/60">
-            {activeChapter.number} / 10
-          </span>
-          <span className="w-6 h-px bg-[#F4F0E8]/30 group-hover:w-10 transition-all" />
-          <span className="font-editorial italic text-base text-[#F4F0E8]/90">
-            {activeChapter.shortTitle}
-          </span>
-        </button>
-      )}
-
-      {/* Full-Screen Quiet Editorial Chapters & Navigation Overlay */}
-      {indexOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-[#0A0A0B]/98 backdrop-blur-xl overflow-y-auto px-6 sm:px-14 py-8 sm:py-12"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Chapter Index"
-          data-lenis-prevent
-        >
-          <div className="max-w-5xl mx-auto">
-            <div className="flex items-center justify-between pb-6 hairline-b">
-              <span className="font-editorial text-2xl tracking-[0.12em] text-[#F4F0E8]">
-                Ghana Big. <span className="italic text-[#C8A26A]">Tema Bigger.</span>
-              </span>
-              <button
-                type="button"
-                onClick={() => setIndexOpen(false)}
-                className="text-[11px] uppercase tracking-[0.22em] text-[#8E8B84] hover:text-[#F4F0E8] cursor-pointer"
+      {/* Persistent Right-Edge Minimal Vertical Chapter Rail (Desktop) */}
+      <aside
+        aria-label="Chapter progress rail"
+        className="fixed right-5 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-end gap-2 mix-blend-difference xl:flex"
+      >
+        {CHAPTERS_10.map((ch, idx) => {
+          const isCurrent = activeChapterIndex === idx + 1;
+          return (
+            <button
+              key={ch.id}
+              type="button"
+              onClick={() => handleJump(ch.id)}
+              className="group flex items-center gap-3 py-0.5 text-right"
+              title={`Chapter ${ch.number}: ${ch.shortTitle}`}
+            >
+              <span
+                className={`font-mono-spatial text-[9px] uppercase tracking-[0.2em] text-[#F3EFE6] transition-all duration-300 ${
+                  isCurrent
+                    ? 'translate-x-0 opacity-100'
+                    : 'translate-x-2 opacity-0 group-hover:translate-x-0 group-hover:opacity-80'
+                }`}
               >
-                Close
-              </button>
-            </div>
+                {ch.number} · {ch.shortTitle}
+              </span>
+              <span
+                className={`block h-[1px] transition-all duration-300 ${
+                  isCurrent
+                    ? 'w-7 bg-[#F3EFE6]'
+                    : 'w-2.5 bg-[#F3EFE6]/35 group-hover:w-5 group-hover:bg-[#F3EFE6]/75'
+                }`}
+              />
+            </button>
+          );
+        })}
+      </aside>
 
-            {/* Mobile & Quick Section Links */}
-            <div className="flex flex-wrap gap-x-8 gap-y-3 py-8 hairline-b">
-              {NAV_LINKS.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => jump(item.id)}
-                  className="text-xs uppercase tracking-[0.22em] text-[#F4F0E8]/80 hover:text-[#C8A26A] transition-colors cursor-pointer"
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-
-            {/* 10 Chapters Editorial Table of Contents */}
-            <div className="py-8">
-              <p className="text-[11px] uppercase tracking-[0.26em] text-[#8E8B84] mb-6">
-                Table of Contents
+      {/* Full-Screen Architectural Index Overlay */}
+      <div
+        className={`fixed inset-0 z-50 overflow-y-auto bg-[#07080A]/98 backdrop-blur-xl transition-all duration-500 ${
+          menuOpen
+            ? 'pointer-events-auto opacity-100'
+            : 'pointer-events-none opacity-0'
+        }`}
+        data-lenis-prevent
+      >
+        <div className="mx-auto flex min-h-screen max-w-[1440px] flex-col justify-between px-6 py-8 sm:px-12 sm:py-10">
+          <div className="flex items-center justify-between border-b border-[#F3EFE6]/12 pb-6">
+            <div>
+              <p className="font-mono-spatial text-[10px] uppercase tracking-[0.34em] text-[#C8A26A]">
+                GHANA BIG. TEMA BIGGER.
               </p>
-              <div className="divide-y divide-[#F4F0E8]/10">
-                {CHAPTERS_10.map((ch, i) => {
-                  const isCurrent = activeChapterIndex === i + 1;
+              <p className="mt-1 text-xs text-[#8F8C84]">
+                Complete Ten-Chapter Digital Documentary & 26-Community Atlas
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setMenuOpen(false)}
+              className="border border-[#F3EFE6]/25 px-4 py-2 font-mono-spatial text-[10px] uppercase tracking-[0.24em] text-[#F3EFE6] transition-colors hover:bg-[#F3EFE6] hover:text-[#07080A]"
+            >
+              Close [ESC]
+            </button>
+          </div>
+
+          <div className="my-10 grid gap-12 lg:grid-cols-12">
+            {/* Primary Sections */}
+            <div className="lg:col-span-4">
+              <p className="font-mono-spatial text-[10px] uppercase tracking-[0.3em] text-[#8F8C84]">
+                Sections
+              </p>
+              <div className="mt-6 flex flex-col border-t border-[#F3EFE6]/12">
+                {PRIMARY_NAV.map((item) => (
+                  <button
+                    key={item.target}
+                    type="button"
+                    onClick={() => handleJump(item.target)}
+                    className="group flex items-center justify-between border-b border-[#F3EFE6]/12 py-3.5 text-left transition-colors hover:text-[#C8A26A]"
+                  >
+                    <span className="font-editorial text-2xl font-light text-[#F3EFE6] group-hover:text-[#C8A26A] sm:text-3xl">
+                      {item.label}
+                    </span>
+                    <span className="font-mono-spatial text-[10px] tracking-[0.2em] text-[#8F8C84] transition-transform group-hover:translate-x-1">
+                      →
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* All 10 Chapters */}
+            <div className="lg:col-span-8">
+              <p className="font-mono-spatial text-[10px] uppercase tracking-[0.3em] text-[#8F8C84]">
+                Ten Cinematic Chapters
+              </p>
+              <div className="mt-6 grid gap-x-8 sm:grid-cols-2">
+                {CHAPTERS_10.map((ch, idx) => {
+                  const active = activeChapterIndex === idx + 1;
                   return (
                     <button
                       key={ch.id}
                       type="button"
-                      onClick={() => jump(ch.id)}
-                      className="group w-full py-4 sm:py-5 flex items-baseline justify-between gap-6 text-left cursor-pointer"
+                      onClick={() => handleJump(ch.id)}
+                      className="group flex items-baseline gap-4 border-b border-[#F3EFE6]/10 py-4 text-left transition-colors hover:border-[#C8A26A]/50"
                     >
-                      <div className="flex items-baseline gap-6 sm:gap-10">
-                        <span className="text-xs tracking-[0.2em] text-[#8E8B84] w-7">
-                          {ch.number}
-                        </span>
-                        <div>
-                          <span
-                            className={`font-editorial text-2xl sm:text-4xl font-light tracking-[0.01em] transition-colors ${
-                              isCurrent
-                                ? 'text-[#C8A26A] italic'
-                                : 'text-[#F4F0E8] group-hover:text-[#C8A26A]'
-                            }`}
-                          >
-                            {ch.title
-                              .toLowerCase()
-                              .replace(/\b\w/g, (l) => l.toUpperCase())}
-                          </span>
-                          <p className="text-xs text-[#8E8B84] mt-1 hidden sm:block">
-                            {ch.subtitle}
-                          </p>
-                        </div>
-                      </div>
-                      <span className="text-[11px] uppercase tracking-[0.2em] text-[#8E8B84] group-hover:text-[#F4F0E8] transition-colors shrink-0">
-                        Enter
+                      <span
+                        className={`font-mono-spatial text-xs ${
+                          active ? 'text-[#C8A26A]' : 'text-[#8F8C84]'
+                        }`}
+                      >
+                        {ch.number}
                       </span>
+                      <div className="min-w-0">
+                        <p
+                          className={`font-editorial text-xl font-light transition-colors sm:text-2xl ${
+                            active
+                              ? 'italic text-[#C8A26A]'
+                              : 'text-[#F3EFE6] group-hover:text-[#C8A26A]'
+                          }`}
+                        >
+                          {ch.title}
+                        </p>
+                        <p className="mt-0.5 truncate text-xs text-[#8F8C84]">
+                          {ch.subtitle}
+                        </p>
+                      </div>
                     </button>
                   );
                 })}
               </div>
             </div>
           </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#F3EFE6]/12 pt-5 font-mono-spatial text-[10px] uppercase tracking-[0.24em] text-[#8F8C84]">
+            <span>Tema Metropolitan · Tema West · Kpone-Katamanso</span>
+            <span>05°38′N · 00°00′E</span>
+          </div>
         </div>
-      )}
+      </div>
     </>
   );
 }

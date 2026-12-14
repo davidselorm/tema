@@ -43,7 +43,7 @@ export function buildTemaMapStyle(opts: TemaStyleOptions): StyleSpecification {
       id: 'bg-obsidian',
       type: 'background',
       paint: {
-        'background-color': '#0A0A0B',
+        'background-color': '#07080A',
       },
     },
     // Real high-resolution aerial satellite photography of Tema, Ghana
@@ -53,10 +53,10 @@ export function buildTemaMapStyle(opts: TemaStyleOptions): StyleSpecification {
       source: 'esri-satellite',
       paint: {
         'raster-opacity': isSatellite ? 1.0 : 0.0,
-        'raster-saturation': -0.22,
-        'raster-contrast': 0.12,
-        'raster-brightness-max': 0.88,
-        'raster-brightness-min': 0.03,
+        'raster-saturation': -0.06,
+        'raster-contrast': 0.14,
+        'raster-brightness-max': 0.94,
+        'raster-brightness-min': 0.02,
       },
     },
     // Architectural monochrome dark earth + ocean water polygons

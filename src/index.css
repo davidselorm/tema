@@ -2,20 +2,23 @@
 
 @layer base {
   :root {
-    --bg-obsidian: #0a0a0b;
-    --bg-charcoal: #111113;
-    --bg-elevated: #161618;
-    --ink-ivory: #f4f0e8;
-    --ink-stone: #8e8b84;
-    --ink-dim: #5e5c57;
+    --bg-obsidian: #07080a;
+    --bg-slate: #0b1117;
+    --bg-ivory: #f2ede3;
+    --ink-ivory: #f3efe6;
+    --ink-obsidian: #10100f;
+    --ink-stone: #8f8c84;
+    --ink-stone-dark: #5f5c55;
     --accent-gold: #c8a26a;
-    --hairline: rgba(244, 240, 232, 0.11);
+    --accent-brass: #976f34;
+    --hairline-dark: rgba(243, 239, 230, 0.12);
+    --hairline-light: rgba(16, 16, 15, 0.13);
   }
 
   html {
-    background-color: #0a0a0b;
-    color: #f4f0e8;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #07080a;
+    color: #f3efe6;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     font-weight: 300;
     scroll-behavior: auto;
     overflow-x: hidden;
@@ -24,35 +27,101 @@
   }
 
   body {
-    background-color: #0a0a0b;
-    color: #f4f0e8;
+    background-color: #07080a;
+    color: #f3efe6;
     overflow-x: hidden;
     margin: 0;
     padding: 0;
   }
 
   ::selection {
-    background: rgba(200, 162, 106, 0.28);
-    color: #f4f0e8;
+    background: rgba(200, 162, 106, 0.3);
+    color: inherit;
   }
 }
 
+/* Editorial Typography Families */
 .font-editorial {
   font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
 }
 
-.font-sans-clean {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+.font-display {
+  font-family: 'Syne', 'Plus Jakarta Sans', sans-serif;
 }
 
-/* Whisper-quiet subtle analog film grain — zero visual distraction */
+.font-sans-clean {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.font-mono-spatial {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Unified Medium-Format Film Grade for all photographs & aerial plates */
+.cinema-plate {
+  filter: contrast(1.06) saturate(1.05);
+  transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1), filter 0.6s ease;
+}
+
+.cinema-plate-aerial {
+  filter: contrast(1.1) saturate(1.08) brightness(0.96);
+  transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1), filter 0.6s ease;
+}
+
+/* Whisper-quiet analog film grain */
 .cinema-grain {
   pointer-events: none;
   position: fixed;
   inset: 0;
-  z-index: 40;
-  opacity: 0.022;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.78' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  z-index: 45;
+  opacity: 0.024;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Architectural hairlines */
+.hairline-t {
+  border-top: 1px solid rgba(243, 239, 230, 0.12);
+}
+.hairline-b {
+  border-bottom: 1px solid rgba(243, 239, 230, 0.12);
+}
+.hairline-all {
+  border: 1px solid rgba(243, 239, 230, 0.12);
+}
+.hairline-light-t {
+  border-top: 1px solid rgba(16, 16, 15, 0.13);
+}
+.hairline-light-b {
+  border-bottom: 1px solid rgba(16, 16, 15, 0.13);
+}
+.hairline-light-all {
+  border: 1px solid rgba(16, 16, 15, 0.13);
+}
+
+/* Infinite kinetic marquee */
+@keyframes tema-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-tema-marquee {
+  display: flex;
+  width: max-content;
+  animation: tema-marquee 38s linear infinite;
+}
+
+.animate-tema-marquee:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-tema-marquee {
+    animation: none;
+  }
 }
 
 /* Minimal scrollbar */
@@ -61,55 +130,42 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: #0a0a0b;
+  background: #07080a;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(244, 240, 232, 0.18);
+  background: rgba(243, 239, 230, 0.22);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(200, 162, 106, 0.55);
-}
-
-/* Subtle editorial hairline utility */
-.hairline-t {
-  border-top: 1px solid rgba(244, 240, 232, 0.11);
-}
-
-.hairline-b {
-  border-bottom: 1px solid rgba(244, 240, 232, 0.11);
-}
-
-.hairline-all {
-  border: 1px solid rgba(244, 240, 232, 0.11);
+  background: rgba(200, 162, 106, 0.65);
 }
 
 /* MapLibre quiet obsidian overrides */
 .maplibregl-ctrl-group {
-  background: rgba(10, 10, 11, 0.82) !important;
-  border: 1px solid rgba(244, 240, 232, 0.14) !important;
+  background: rgba(7, 8, 10, 0.85) !important;
+  border: 1px solid rgba(243, 239, 230, 0.15) !important;
   border-radius: 0 !important;
   box-shadow: none !important;
 }
 
 .maplibregl-ctrl-group button {
   background: transparent !important;
-  border-color: rgba(244, 240, 232, 0.1) !important;
+  border-color: rgba(243, 239, 230, 0.1) !important;
 }
 
 .maplibregl-ctrl-group button span {
-  filter: invert(0.9) sepia(0.08);
+  filter: invert(0.92) sepia(0.08);
 }
 
 .maplibregl-ctrl-attrib {
-  background: rgba(10, 10, 11, 0.6) !important;
-  color: rgba(244, 240, 232, 0.45) !important;
+  background: rgba(7, 8, 10, 0.62) !important;
+  color: rgba(243, 239, 230, 0.45) !important;
   font-size: 9px !important;
 }
 
 .maplibregl-ctrl-attrib a {
-  color: rgba(244, 240, 232, 0.55) !important;
+  color: rgba(243, 239, 230, 0.58) !important;
 }
 
 /* Lenis smooth scroll */

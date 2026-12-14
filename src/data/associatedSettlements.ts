@@ -36,7 +36,7 @@ export const ASSOCIATED_SETTLEMENTS: AssociatedSettlement[] = [
       'Home to St. Nicholas Greek Orthodox Church & school and Manhean Health Centre',
       'Direct coastal link to Tema Fishing Harbour & Canoe Basin',
     ],
-    photoIds: ['traditionalFishermen', 'fishermenLanding'],
+    photoIds: ['aerialManhean', 'traditionalFishermen', 'canoeProverb'],
   },
   {
     id: 'tema-harbour',
@@ -56,7 +56,7 @@ export const ASSOCIATED_SETTLEMENTS: AssociatedSettlement[] = [
       'MPS Terminal 3: 16 m deep-water draft · 4 ultra-large vessel berths',
       'Primary maritime transit corridor for Burkina Faso, Mali & Niger',
     ],
-    photoIds: ['containerTerminal', 'portArrivalWide', 'portBerthModern', 'portCrane', 'gphaHq', 'industrialHub'],
+    photoIds: ['portContainersCranes', 'aerialPortTerminal3', 'containerTerminal', 'portHorizon', 'portCrane'],
   },
   {
     id: 'tema-fishing-harbour',
@@ -76,7 +76,7 @@ export const ASSOCIATED_SETTLEMENTS: AssociatedSettlement[] = [
       'Daily wholesale market for Atlantic snapper, herring, and mackerel',
       'Direct economic lifeline for Tema Manhean and Greater Tema',
     ],
-    photoIds: ['harbourPanorama', 'fishingPort', 'fishingPortWide', 'canoeCloseup', 'fishermenLanding', 'fishermenBoats', 'herringsMarket', 'harbourMarket', 'marketTradersWide'],
+    photoIds: ['fishingBoatsDrone', 'aerialFishingHarbour', 'canoeCloseup', 'fishingPort', 'fishingPortWide', 'harbourMarket'],
   },
   {
     id: 'heavy-industrial-area',
@@ -96,7 +96,7 @@ export const ASSOCIATED_SETTLEMENTS: AssociatedSettlement[] = [
       'VALCO Aluminium Smelter & iconic VALCO Roundabout landmark',
       'Adjacent to Ghana Free Zones Enclave & 96.7 km Tema–Mpakadan Railway',
     ],
-    photoIds: ['petroleumPower', 'valcoRoundabout'],
+    photoIds: ['powershipAerial', 'aerialHeavyIndustrial', 'petroleumPower'],
   },
   {
     id: 'light-industrial-area',
@@ -115,7 +115,7 @@ export const ASSOCIATED_SETTLEMENTS: AssociatedSettlement[] = [
       'Direct access to Tema Motorway Interchange & Hospital Road',
       'Hub for skilled artisans, fabrication workshops & logistics fleets',
     ],
-    photoIds: ['craftRepair'],
+    photoIds: ['aerialLightIndustrial', 'aerialMotorwayInterchange'],
   },
   {
     id: 'sakumono',
@@ -136,7 +136,7 @@ export const ASSOCIATED_SETTLEMENTS: AssociatedSettlement[] = [
       'Popular Atlantic coastal beach strip along Tema Beach Road',
       'Documented in UK National Archives historical Gold Coast coastal photographs',
     ],
-    photoIds: ['historicArchive', 'portHorizon'],
+    photoIds: ['aerialSakumonoCity', 'sakumonoOcean', 'sakumonoSavannah', 'aerialSakumonoLagoon', 'historicArchive'],
   },
   {
     id: 'lashibi',
@@ -151,12 +151,12 @@ export const ASSOCIATED_SETTLEMENTS: AssociatedSettlement[] = [
     dms: "05°38'17\"N · 00°03'46\"W",
     summary: 'Thriving suburban residential & commuter belt linking Sakumono to Spintex Road.',
     description:
-      'Surrounding Communities 16 and 17 in western Tema West, Lashibi has grown into one of Greater Accra’s most vibrant middle-income residential localities, featuring private schools, funeral homes, supermarkets, and seamless Spintex–Tema commuter links.',
+      'Surrounding Communities 16 and 17 in western Tema West, Lashibi has grown into one of Greater Accra’s most vibrant middle-income residential localities, featuring private schools, supermarkets, and seamless Spintex–Tema commuter links.',
     highlights: [
       'Major residential hub within Tema West Municipal Assembly',
       'Connects coastal Sakumono directly northward to Spintex Road & N1 Motorway',
     ],
-    photoIds: [],
+    photoIds: ['aerialLashibi', 'aerialC16', 'aerialC18'],
   },
   {
     id: 'kpone',
@@ -177,7 +177,7 @@ export const ASSOCIATED_SETTLEMENTS: AssociatedSettlement[] = [
       'Major power generation & eastern industrial logistics corridor',
       'Coastal beaches & TDC Community 26 housing frontier',
     ],
-    photoIds: [],
+    photoIds: ['aerialKpone', 'aerialC25', 'aerialC26'],
   },
   {
     id: 'ashaiman',
@@ -198,6 +198,6 @@ export const ASSOCIATED_SETTLEMENTS: AssociatedSettlement[] = [
       'Historically rooted in the workforce that built Tema Harbour and early communities',
       'Major regional wholesale market & transport interchange north of the N1 Motorway',
     ],
-    photoIds: [],
+    photoIds: ['aerialAshaiman', 'aerialMotorwayInterchange'],
   },
 ];
