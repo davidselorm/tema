@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -6,38 +6,27 @@ import { Preloader } from './components/ui/Preloader';
 import { NavigationHUD } from './components/ui/NavigationHUD';
 import { PhotoLightbox } from './components/ui/PhotoLightbox';
 import { HeroSection } from './components/sections/HeroSection';
+import { AerialFlightInterlude } from './components/map/AerialFlightInterlude';
 import { CinematicChapterSection } from './components/sections/CinematicChapterSection';
 import { CommunitiesExplorerSection } from './components/communities/CommunitiesExplorerSection';
 import { AssociatedSettlementsSection } from './components/communities/AssociatedSettlementsSection';
 import { Interactive3DTemaMap } from './components/map/Interactive3DTemaMap';
 import { PhotographicGallerySection } from './components/sections/PhotographicGallerySection';
 import { AboutFooter, FinaleBanner } from './components/sections/FinaleAndAboutSection';
-import { CHAPTERS_10, type CinematicChapter } from './data/chapters10';
-import type { ArchivePhoto } from './data/mediaArchive';
+import { CHAPTERS_10 } from './data/chapters10';
+import { MEDIA_ARCHIVE, type ArchivePhoto } from './data/mediaArchive';
 import type { CommunityRecord } from './data/communities26';
 import type { AssociatedSettlement } from './data/associatedSettlements';
-import {
-  experienceState,
-  setActiveChapterIndex,
-  subscribeActiveChapter,
-  type CameraFocusOverride,
-  type MapVisualStyle,
-} from './state/experienceStore';
+import type { MapCameraPose } from './state/experienceStore';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const TemaSatelliteStage = lazy(() => import('./components/map/TemaSatelliteStage'));
-
 export function App() {
   const [preloaderDone, setPreloaderDone] = useState(false);
-  const [activeChapterIndex, setLocalChapter] = useState(0);
-  const [visualStyle, setVisualStyle] = useState<MapVisualStyle>('satellite');
-  const [lowPowerMode, setLowPowerMode] = useState(false);
-  const [webglSupported, setWebglSupported] = useState(true);
+  const [activeChapterIndex, setActiveChapterIndex] = useState(0);
+  const [scrollProgress, setScrollProgress] = useState(0);
   const [inspectedPhoto, setInspectedPhoto] = useState<ArchivePhoto | null>(null);
   const [selectedCommunityId, setSelectedCommunityId] = useState<string | null>(null);
-  const [cameraOverride, setCameraOverride] = useState<CameraFocusOverride | null>(null);
-  const [inspectOverlayMode, setInspectOverlayMode] = useState(false);
   const [mapFocusTarget, setMapFocusTarget] = useState<{
     lng: number;
     lat: number;
@@ -45,11 +34,36 @@ export function App() {
   } | null>(null);
 
   const lenisRef = useRef<Lenis | null>(null);
-  const scrollyTrackRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => subscribeActiveChapter((idx) => setLocalChapter(idx)), []);
+  // Three dedicated 100vh uninterrupted 3D Aerial Flight Sequences
+  const descentFlightWaypoints = useMemo<MapCameraPose[]>(
+    () => [
+      { lng: -0.006, lat: 5.605, zoom: 11.2, pitch: 18, bearing: -14 },
+      { lng: 0.004, lat: 5.629, zoom: 13.8, pitch: 54, bearing: -24 },
+      { lng: 0.003, lat: 5.636, zoom: 15.2, pitch: 66, bearing: 10 },
+    ],
+    [],
+  );
 
-  // Lock background smooth scroll when a full-screen modal (Community Dossier or Lightbox) is open
+  const communitiesFlightWaypoints = useMemo<MapCameraPose[]>(
+    () => [
+      { lng: -0.056, lat: 5.625, zoom: 13.6, pitch: 56, bearing: 32 },
+      { lng: -0.015, lat: 5.654, zoom: 13.2, pitch: 58, bearing: 8 },
+      { lng: 0.032, lat: 5.728, zoom: 13.0, pitch: 60, bearing: -12 },
+    ],
+    [],
+  );
+
+  const horizonFlightWaypoints = useMemo<MapCameraPose[]>(
+    () => [
+      { lng: -0.015, lat: 5.685, zoom: 14.3, pitch: 62, bearing: 42 },
+      { lng: 0.016, lat: 5.676, zoom: 14.1, pitch: 62, bearing: 18 },
+      { lng: 0.038, lat: 5.732, zoom: 12.6, pitch: 52, bearing: -8 },
+    ],
+    [],
+  );
+
+  // Pause Lenis cleanly when full-screen Community Monograph or Photo Lightbox is open
   useEffect(() => {
     const lenis = lenisRef.current;
     if (!lenis) return;
@@ -60,38 +74,35 @@ export function App() {
     }
   }, [selectedCommunityId, inspectedPhoto]);
 
+  // Smooth scrolling + ScrollTrigger chapter synchronization (initialized once)
   useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    experienceState.reducedMotion = reduced;
-
     const lenis = new Lenis({
-      duration: reduced ? 0.01 : 1.2,
+      duration: reduced ? 0.01 : 1.25,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: !reduced,
-      touchMultiplier: 1.35,
+      touchMultiplier: 1.3,
     });
     lenisRef.current = lenis;
 
-    const onScroll = ({ scroll, velocity }: { scroll: number; velocity: number }) => {
+    let lastPct = -1;
+    const onScroll = ({ progress }: { progress: number }) => {
       ScrollTrigger.update();
-      experienceState.scrollVelocity = velocity;
-
-      const track = scrollyTrackRef.current;
-      if (track) {
-        const total = Math.max(1, track.offsetHeight - window.innerHeight * 0.5);
-        experienceState.scrollProgress = Math.max(0, Math.min(1, scroll / total));
+      const rounded = Math.round(progress * 200) / 200;
+      if (rounded !== lastPct) {
+        lastPct = rounded;
+        setScrollProgress(rounded);
       }
     };
 
     lenis.on('scroll', onScroll);
 
-    const ticker = (time: number) => {
+    const tick = (time: number) => {
       lenis.raf(time * 1000);
     };
-    gsap.ticker.add(ticker);
+    gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);
 
-    // Chapter index tracking via ScrollTrigger across Hero + 10 Chapters + Interactive 3D Map
     const stopIds = ['hero', ...CHAPTERS_10.map((c) => c.id), 'interactive-3d-map'];
     const triggers: ScrollTrigger[] = [];
 
@@ -111,61 +122,22 @@ export function App() {
 
     return () => {
       triggers.forEach((t) => t.kill());
-      gsap.ticker.remove(ticker);
+      gsap.ticker.remove(tick);
       lenis.off('scroll', onScroll);
       lenis.destroy();
       lenisRef.current = null;
     };
   }, []);
 
-  // Independent Escape listener for live 3D aerial focus overlay (avoids restarting Lenis)
-  useEffect(() => {
-    if (!inspectOverlayMode) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        experienceState.override = null;
-        setCameraOverride(null);
-        setInspectOverlayMode(false);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [inspectOverlayMode]);
-
   const scrollToSection = useCallback((id: string) => {
     const el = document.getElementById(id);
     if (!el) return;
     if (lenisRef.current) {
-      lenisRef.current.scrollTo(el, { duration: 1.4 });
+      lenisRef.current.scrollTo(el, { duration: 1.45 });
     } else {
       el.scrollIntoView({ behavior: 'smooth' });
     }
   }, []);
-
-  const clearOverride = useCallback(() => {
-    experienceState.override = null;
-    setCameraOverride(null);
-    setInspectOverlayMode(false);
-  }, []);
-
-  const handleOrbitChapter3D = useCallback(
-    (chapter: CinematicChapter) => {
-      const ov: CameraFocusOverride = {
-        active: true,
-        pose: {
-          ...chapter.cameraPose,
-          zoom: Math.min(16.2, chapter.cameraPose.zoom + 0.6),
-          pitch: 66,
-        },
-        label: `${chapter.number} · ${chapter.title}`,
-      };
-      experienceState.override = ov;
-      setCameraOverride(ov);
-      setInspectOverlayMode(true);
-      if (lowPowerMode && webglSupported) setLowPowerMode(false);
-    },
-    [lowPowerMode, webglSupported],
-  );
 
   const handleFlyMain3DMapToCommunity = useCallback(
     (comm: CommunityRecord) => {
@@ -183,107 +155,146 @@ export function App() {
     [scrollToSection],
   );
 
-  // Split 10 chapters so Chapters 01–05 lead straight into the 26 Communities Explorer,
-  // followed by Associated Settlements, Chapters 06–10, Interactive 3D Map, Gallery & Finale.
-  const firstHalfChapters = CHAPTERS_10.slice(0, 5);
-  const secondHalfChapters = CHAPTERS_10.slice(5);
-
   return (
-    <div className="relative min-h-screen bg-[#080D12] text-[#F5F4EF]">
+    <div className="relative min-h-screen bg-[#0A0A0B] text-[#F4F0E8]">
       {!preloaderDone && <Preloader onComplete={() => setPreloaderDone(true)} />}
 
-      {/* Fixed Real-Time 3D Satellite & OSM Buildings Flight Stage */}
-      <Suspense fallback={<div className="fixed inset-0 z-0 bg-[#080D12]" aria-hidden="true" />}>
-        <TemaSatelliteStage
-          activeChapterIndex={activeChapterIndex}
-          visualStyle={visualStyle}
-          lowPowerMode={lowPowerMode}
-          onWebGLStatus={setWebglSupported}
-        />
-      </Suspense>
-
-      <div className="film-grain" aria-hidden="true" />
+      <div className="cinema-grain" aria-hidden="true" />
 
       <NavigationHUD
         activeChapterIndex={activeChapterIndex}
-        visualStyle={visualStyle}
-        lowPowerMode={lowPowerMode}
-        webglSupported={webglSupported}
-        onChangeVisualStyle={setVisualStyle}
-        onToggleLowPower={() => setLowPowerMode((v) => !v)}
+        scrollProgress={scrollProgress}
         onNavigateTo={scrollToSection}
-        activeOverride={cameraOverride}
-        onClearOverride={clearOverride}
       />
 
-      {/* Foreground Scrollytelling Content — parts cleanly during live 3D aerial inspection */}
-      <main
-        className={`relative z-10 transition-opacity duration-500 ${
-          inspectOverlayMode ? 'opacity-0 pointer-events-none select-none' : 'opacity-100'
-        }`}
-      >
-        <div ref={scrollyTrackRef}>
-          {/* Grand Hero Arrival */}
-          <HeroSection
-            ready={preloaderDone}
-            onBeginJourney={() => scrollToSection('chapter-01')}
-            onExploreCommunities={() => scrollToSection('communities-26')}
-            onExploreMap={() => scrollToSection('interactive-3d-map')}
-            onInspectPhoto={setInspectedPhoto}
-          />
+      <main className="relative">
+        {/* Full-Bleed Cinema Poster Opening */}
+        <HeroSection
+          ready={preloaderDone}
+          onBeginDescent={() => scrollToSection('aerial-descent')}
+        />
 
-          {/* Chapters 01 -> 05: Intro, Origin, Harbour, Industrial City, The 26 Communities */}
-          {firstHalfChapters.map((chapter) => (
-            <CinematicChapterSection
-              key={chapter.id}
-              chapter={chapter}
-              onInspectPhoto={setInspectedPhoto}
-              onOrbitChapter3D={webglSupported ? handleOrbitChapter3D : undefined}
-            />
-          ))}
+        {/* Dedicated 100vh Uninterrupted 3D Aerial Descent: Gulf of Guinea -> Port of Tema -> Community 1 */}
+        <AerialFlightInterlude
+          id="aerial-descent"
+          eyebrow="Aerial Descent · 0°00′ Longitude"
+          title="Approaching the Harbour City"
+          caption="Descending from the Gulf of Guinea across the granite breakwaters of Port of Tema toward Community 1 on the Prime Meridian."
+          waypoints={descentFlightWaypoints}
+          fallbackPhotoSrc={MEDIA_ARCHIVE.sakumonoOcean.src}
+          fallbackPhotoAlt={MEDIA_ARCHIVE.sakumonoOcean.alt}
+        />
 
-          {/* Dedicated Interactive Exploration for ALL 26 Planned Communities (1–26) */}
-          <CommunitiesExplorerSection
-            selectedCommunityId={selectedCommunityId}
-            onSelectCommunityId={setSelectedCommunityId}
-            onInspectPhoto={setInspectedPhoto}
-            onFlyMain3DMap={handleFlyMain3DMapToCommunity}
-          />
+        {/* Chapters 01–04: Introduction, Origin, The Harbour, Industrial City */}
+        <CinematicChapterSection
+          chapter={CHAPTERS_10[0]}
+          onInspectPhoto={setInspectedPhoto}
+          tone="obsidian"
+        />
+        <CinematicChapterSection
+          chapter={CHAPTERS_10[1]}
+          onInspectPhoto={setInspectedPhoto}
+          tone="charcoal"
+        />
+        <CinematicChapterSection
+          chapter={CHAPTERS_10[2]}
+          onInspectPhoto={setInspectedPhoto}
+          tone="obsidian"
+        />
+        <CinematicChapterSection
+          chapter={CHAPTERS_10[3]}
+          onInspectPhoto={setInspectedPhoto}
+          tone="charcoal"
+        />
 
-          {/* Clearly Separated Associated Settlements, Harbours & Industrial Belts */}
-          <AssociatedSettlementsSection
-            onInspectPhoto={setInspectedPhoto}
-            onFly3DSettlement={handleFlyMain3DMapToSettlement}
-          />
+        {/* Dedicated 100vh 3D Flight Across the 26 Communities Grid */}
+        <AerialFlightInterlude
+          id="aerial-communities"
+          eyebrow="Aerial Survey · Communities 01 — 26"
+          title="The Geometry of Ekistics"
+          caption="Gliding from coastal Sakumono across the diagonal Doxiadis grid of central Tema toward the northern and eastern frontier in Kpone."
+          waypoints={communitiesFlightWaypoints}
+          fallbackPhotoSrc={MEDIA_ARCHIVE.sakumonoWide.src}
+          fallbackPhotoAlt={MEDIA_ARCHIVE.sakumonoWide.alt}
+          showLabels
+        />
 
-          {/* Chapters 06 -> 10: The People, Coastline, Culture & Heritage, Education & Dev, The Future */}
-          {secondHalfChapters.map((chapter) => (
-            <CinematicChapterSection
-              key={chapter.id}
-              chapter={chapter}
-              onInspectPhoto={setInspectedPhoto}
-              onOrbitChapter3D={webglSupported ? handleOrbitChapter3D : undefined}
-            />
-          ))}
+        {/* Chapter 05: The 26 Communities + Complete Interactive Monograph Index + Wider Tema */}
+        <CinematicChapterSection
+          chapter={CHAPTERS_10[4]}
+          onInspectPhoto={setInspectedPhoto}
+          tone="obsidian"
+        />
 
-          {/* Closing Aerial Statement ("GHANA BIG. TEMA BIGGER.") */}
-          <FinaleBanner
-            onBackToTop={() => scrollToSection('hero')}
-            onExploreMap={() => scrollToSection('interactive-3d-map')}
-          />
-        </div>
+        <CommunitiesExplorerSection
+          selectedCommunityId={selectedCommunityId}
+          onSelectCommunityId={setSelectedCommunityId}
+          onInspectPhoto={setInspectedPhoto}
+          onFlyMain3DMap={handleFlyMain3DMapToCommunity}
+        />
 
-        {/* Full Interactive 3D MapLibre Explorer */}
+        <AssociatedSettlementsSection
+          onInspectPhoto={setInspectedPhoto}
+          onFly3DSettlement={handleFlyMain3DMapToSettlement}
+        />
+
+        {/* Chapters 06–09: The People, Coastline, Culture & Heritage, Education & Development */}
+        <CinematicChapterSection
+          chapter={CHAPTERS_10[5]}
+          onInspectPhoto={setInspectedPhoto}
+          tone="obsidian"
+        />
+        <CinematicChapterSection
+          chapter={CHAPTERS_10[6]}
+          onInspectPhoto={setInspectedPhoto}
+          tone="charcoal"
+        />
+        <CinematicChapterSection
+          chapter={CHAPTERS_10[7]}
+          onInspectPhoto={setInspectedPhoto}
+          tone="obsidian"
+        />
+        <CinematicChapterSection
+          chapter={CHAPTERS_10[8]}
+          onInspectPhoto={setInspectedPhoto}
+          tone="charcoal"
+        />
+
+        {/* Dedicated 100vh 3D Flight Along the Motorway, Heavy Industrial Belt & Standard-Gauge Rail */}
+        <AerialFlightInterlude
+          id="aerial-horizon"
+          eyebrow="Aerial Corridor · Rail & Expressway"
+          title="The Eastern Horizon"
+          caption="Tracing the Tema Motorway Interchange, the eastern industrial estate, and the 96.7 km Tema–Mpakadan standard-gauge railway toward Volta Lake."
+          waypoints={horizonFlightWaypoints}
+          fallbackPhotoSrc={MEDIA_ARCHIVE.motorway.src}
+          fallbackPhotoAlt={MEDIA_ARCHIVE.motorway.alt}
+          showCorridors
+          showLabels
+        />
+
+        {/* Chapter 10: The Future */}
+        <CinematicChapterSection
+          chapter={CHAPTERS_10[9]}
+          onInspectPhoto={setInspectedPhoto}
+          tone="obsidian"
+        />
+
+        {/* Standalone Interactive 3D Map Explorer */}
         <Interactive3DTemaMap
           externalFocus={mapFocusTarget}
           onInspectPhoto={setInspectedPhoto}
           onOpenCommunityDossier={(id) => setSelectedCommunityId(id)}
         />
 
-        {/* Complete High-Resolution Curated Photographic Gallery */}
+        {/* Full Untouched Curated Photographic Exhibition */}
         <PhotographicGallerySection onInspectPhoto={setInspectedPhoto} />
 
-        {/* Dedicated About & Archival Colophon Footer */}
+        {/* Closing Cinema Statement & Colophon */}
+        <FinaleBanner
+          onBackToTop={() => scrollToSection('hero')}
+          onExploreMap={() => scrollToSection('interactive-3d-map')}
+        />
         <AboutFooter onBackToTop={() => scrollToSection('hero')} />
       </main>
 

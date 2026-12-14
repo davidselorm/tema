@@ -1,199 +1,109 @@
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
-import { ArrowDown, Compass, Grid3X3, Map as MapIcon } from 'lucide-react';
-import { MEDIA_ARCHIVE, type ArchivePhoto } from '../../data/mediaArchive';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { MEDIA_ARCHIVE } from '../../data/mediaArchive';
+
+gsap.registerPlugin(ScrollTrigger);
 
 interface HeroSectionProps {
   ready: boolean;
-  onBeginJourney: () => void;
-  onExploreCommunities: () => void;
-  onExploreMap: () => void;
-  onInspectPhoto: (photo: ArchivePhoto) => void;
+  onBeginDescent: () => void;
 }
 
-export function HeroSection({
-  ready,
-  onBeginJourney,
-  onExploreCommunities,
-  onExploreMap,
-  onInspectPhoto,
-}: HeroSectionProps) {
-  const ref = useRef<HTMLElement>(null);
+export function HeroSection({ ready, onBeginDescent }: HeroSectionProps) {
+  const sectionRef = useRef<HTMLElement>(null);
+  const bgRef = useRef<HTMLImageElement>(null);
 
   useEffect(() => {
-    if (!ready || !ref.current) return;
+    if (!ready || !sectionRef.current) return;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduced) return;
 
     const ctx = gsap.context(() => {
       gsap.fromTo(
-        '.hero-anim',
-        { y: 40, opacity: 0 },
+        '.hero-line',
+        { y: 36, opacity: 0 },
         {
           y: 0,
           opacity: 1,
-          duration: 1.15,
-          stagger: 0.11,
+          duration: 1.3,
+          stagger: 0.14,
           ease: 'power3.out',
           clearProps: 'transform',
         },
       );
-    }, ref);
+
+      if (bgRef.current) {
+        gsap.to(bgRef.current, {
+          scale: 1.12,
+          yPercent: 8,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'top top',
+            end: 'bottom top',
+            scrub: true,
+          },
+        });
+      }
+    }, sectionRef);
 
     return () => ctx.revert();
   }, [ready]);
 
-  const featureAerial = MEDIA_ARCHIVE.sakumonoOcean;
-  const featureShore = MEDIA_ARCHIVE.portHorizon;
+  const heroPhoto = MEDIA_ARCHIVE.portHorizon;
 
   return (
     <section
       id="hero"
-      ref={ref}
-      className="relative z-10 min-h-[126vh] flex flex-col justify-between px-5 sm:px-10 lg:px-16 pt-24 sm:pt-28 pb-12"
+      ref={sectionRef}
+      className="relative w-full h-screen min-h-[680px] overflow-hidden bg-[#0A0A0B] flex flex-col justify-end"
     >
-      {/* Top Coordinates & Documentary Classification */}
-      <div className="max-w-[1560px] w-full mx-auto flex flex-wrap items-center justify-between gap-4 border-b border-[#F5F4EF]/12 pb-4">
-        <div className="hero-anim flex items-center gap-3 font-mono-telemetry text-[10px] sm:text-[11px] tracking-[0.26em] text-[#54D6E8] uppercase">
-          <Compass className="w-3.5 h-3.5" />
-          <span>TEMA, GHANA · 05°38′34″N · 00°00′03″E · GULF OF GUINEA</span>
-        </div>
-        <div className="hero-anim font-mono-telemetry text-[10px] tracking-[0.22em] text-[#929DA6] uppercase hidden md:block">
-          10 CHAPTERS · ALL 26 COMMUNITIES · LIVE 3D SATELLITE DESCENT
-        </div>
-      </div>
+      {/* Full-bleed untouched iconic photograph of Tema: canoe on shore, Terminal 3 cranes on horizon */}
+      <img
+        ref={bgRef}
+        src={heroPhoto.src}
+        alt={heroPhoto.alt}
+        className="absolute inset-0 w-full h-full object-cover object-center scale-[1.02]"
+      />
 
-      {/* Main Monumental Editorial Composition */}
-      <div className="max-w-[1560px] w-full mx-auto my-auto py-12 sm:py-16 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-end">
-        <div className="lg:col-span-8">
-          <div className="hero-anim font-mono-telemetry text-[11px] sm:text-xs tracking-[0.34em] text-[#54D6E8] uppercase mb-4">
-            AN IMMERSIVE JOURNEY THROUGH TEMA, GHANA
+      {/* Soft cinema bottom-and-top lighting vignette — zero hard borders or UI chrome */}
+      <div
+        className="absolute inset-0 bg-gradient-to-t from-[#0A0A0B] via-[#0A0A0B]/35 to-[#0A0A0B]/40"
+        aria-hidden="true"
+      />
+
+      {/* Quiet Luxury Cinema Poster Typography */}
+      <div className="relative z-10 max-w-[1440px] w-full mx-auto px-6 sm:px-12 pb-12 sm:pb-16">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-10">
+          <div className="max-w-4xl">
+            <p className="hero-line text-[11px] uppercase tracking-[0.32em] text-[#F4F0E8]/75 mb-5">
+              An Immersive Journey Through Tema, Ghana
+            </p>
+
+            <h1 className="hero-line font-editorial font-light text-[#F4F0E8] leading-[0.88] tracking-[-0.02em] text-[clamp(3.8rem,11vw,9.6rem)]">
+              Ghana Big.
+              <span className="block italic text-[#C8A26A] mt-1">Tema Bigger.</span>
+            </h1>
+
+            <p className="hero-line mt-7 max-w-lg text-sm sm:text-base text-[#F4F0E8]/78 font-light leading-relaxed">
+              From the ancient Ga shoreline of Torman to West Africa’s deep-water harbour and
+              twenty-six planned communities resting directly on the Prime Meridian.
+            </p>
           </div>
 
-          <h1 className="hero-anim font-display font-extrabold leading-[0.87] tracking-[-0.035em] text-[#F5F4EF] text-[clamp(3.3rem,10.2vw,8.8rem)] select-none">
-            GHANA BIG.
-            <span className="block text-[#54D6E8] text-glow-cyan mt-1 sm:mt-2">
-              TEMA BIGGER.
-            </span>
-          </h1>
-
-          <p className="hero-anim font-serif-editorial italic text-2xl sm:text-3xl md:text-4xl text-[#F5F4EF]/95 mt-6 sm:mt-8 max-w-2xl leading-snug">
-            From its ancient Ga fishing origins as Torman to West Africa’s deep-water maritime
-            engine and twenty-six planned communities on the Prime Meridian.
-          </p>
-
-          <p className="hero-anim mt-5 max-w-xl text-sm sm:text-base text-[#CBD5DC] leading-relaxed font-light">
-            Scroll to descend from orbital satellite altitude directly over Tema Harbour,
-            glide across every numbered community from 1 to 26, and explore the authentic
-            photographs, streets, and living heritage of the Harbour City.
-          </p>
-
-          <div className="hero-anim mt-9 flex flex-wrap items-center gap-3.5">
+          <div className="hero-line flex flex-col items-start lg:items-end gap-5">
             <button
               type="button"
-              onClick={onBeginJourney}
-              className="group inline-flex items-center gap-3 px-6 py-4 bg-[#54D6E8] text-[#080D12] font-mono-telemetry text-xs font-semibold tracking-[0.18em] uppercase hover:bg-[#7ae2f0] transition-all cursor-pointer"
+              onClick={onBeginDescent}
+              className="group inline-flex items-center gap-4 text-[11px] uppercase tracking-[0.26em] text-[#F4F0E8] hover:text-[#C8A26A] transition-colors cursor-pointer"
             >
-              <span>Begin Aerial Descent</span>
-              <ArrowDown className="w-4 h-4 transition-transform group-hover:translate-y-0.5" />
+              <span>Begin the Descent</span>
+              <span className="block w-10 h-px bg-[#F4F0E8]/50 group-hover:w-16 group-hover:bg-[#C8A26A] transition-all duration-500" />
             </button>
-
-            <button
-              type="button"
-              onClick={onExploreCommunities}
-              className="inline-flex items-center gap-2.5 px-5 py-4 glass-editorial text-[#F5F4EF] font-mono-telemetry text-xs tracking-[0.16em] uppercase hover:border-[#54D6E8]/60 transition-colors cursor-pointer"
-            >
-              <Grid3X3 className="w-4 h-4 text-[#54D6E8]" />
-              <span>All 26 Communities</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onExploreMap}
-              className="inline-flex items-center gap-2.5 px-5 py-4 glass-subtle text-[#CBD5DC] font-mono-telemetry text-xs tracking-[0.16em] uppercase hover:text-[#F5F4EF] hover:border-[#F5F4EF]/30 transition-colors cursor-pointer"
-            >
-              <MapIcon className="w-4 h-4 text-[#E5A94C]" />
-              <span>Interactive 3D Map</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Right Editorial Photographic Preview Plates (Real 4K Drone & Coastline Photography) */}
-        <div className="lg:col-span-4 space-y-4">
-          <button
-            type="button"
-            onClick={() => onInspectPhoto(featureShore)}
-            className="hero-anim group block w-full text-left overflow-hidden border border-[#F5F4EF]/15 bg-[#080D12] cursor-pointer"
-          >
-            <div className="relative aspect-[16/10] overflow-hidden">
-              <img
-                src={featureShore.src}
-                alt={featureShore.alt}
-                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#080D12]/80 via-transparent to-transparent" />
-              <span className="absolute top-2.5 left-2.5 px-2 py-0.5 bg-[#080D12]/80 font-mono-telemetry text-[9px] tracking-[0.18em] text-[#54D6E8] uppercase">
-                AUTHENTIC TEMA · {featureShore.resolution}
-              </span>
-              <div className="absolute bottom-2.5 left-3 right-3">
-                <div className="text-xs font-medium text-[#F5F4EF]">
-                  {featureShore.title}
-                </div>
-              </div>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onInspectPhoto(featureAerial)}
-            className="hero-anim group block w-full text-left overflow-hidden border border-[#F5F4EF]/15 bg-[#080D12] cursor-pointer"
-          >
-            <div className="relative aspect-[16/9] overflow-hidden">
-              <img
-                src={featureAerial.src}
-                alt={featureAerial.alt}
-                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#080D12]/80 via-transparent to-transparent" />
-              <span className="absolute top-2.5 left-2.5 px-2 py-0.5 bg-[#080D12]/80 font-mono-telemetry text-[9px] tracking-[0.18em] text-[#54D6E8] uppercase">
-                4K OVERHEAD DRONE · TEMA COAST
-              </span>
-              <div className="absolute bottom-2.5 left-3 right-3">
-                <div className="text-xs font-medium text-[#F5F4EF]">
-                  {featureAerial.title}
-                </div>
-              </div>
-            </div>
-          </button>
-        </div>
-      </div>
-
-      {/* Bottom Telemetry Bar */}
-      <div className="max-w-[1560px] w-full mx-auto flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-t border-[#F5F4EF]/12 pt-5">
-        <div className="hero-anim flex items-center gap-4">
-          <div className="w-px h-9 bg-gradient-to-b from-[#54D6E8] to-transparent" />
-          <div>
-            <div className="font-mono-telemetry text-[10px] tracking-[0.26em] text-[#54D6E8] uppercase">
-              SCROLL TO FLY OVER TEMA
-            </div>
-            <div className="text-xs text-[#929DA6] mt-0.5">
-              Live Esri satellite imagery + real OpenStreetMap 3D building extrusions below
-            </div>
-          </div>
-        </div>
-
-        <div className="hero-anim grid grid-cols-3 gap-6 font-mono-telemetry text-[10px] tracking-[0.16em]">
-          <div>
-            <span className="text-[#F5F4EF] text-sm font-semibold block">26</span>
-            <span className="text-[#929DA6]">COMMUNITIES</span>
-          </div>
-          <div>
-            <span className="text-[#F5F4EF] text-sm font-semibold block">10</span>
-            <span className="text-[#929DA6]">CHAPTERS</span>
-          </div>
-          <div>
-            <span className="text-[#54D6E8] text-sm font-semibold block">0°00′E</span>
-            <span className="text-[#929DA6]">MERIDIAN</span>
+            <p className="text-[10px] tracking-[0.16em] text-[#F4F0E8]/45">
+              5°38′N · 0°00′E · Gulf of Guinea
+            </p>
           </div>
         </div>
       </div>

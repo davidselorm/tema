@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
-import { Globe, RotateCw, Satellite } from 'lucide-react';
 import { buildTemaMapStyle } from '../../lib/temaMapStyle';
 import type { MapVisualStyle } from '../../state/experienceStore';
 
@@ -10,10 +9,6 @@ interface CommunityMiniMapProps {
   name: string;
 }
 
-/**
- * Interactive high-resolution 3D Satellite & OSM Buildings aerial viewer embedded inside
- * each Community Dossier so all 26 communities offer real interactive aerial inspection.
- */
 export function CommunityMiniMap({ lat, lng, name }: CommunityMiniMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -28,6 +23,7 @@ export function CommunityMiniMap({ lat, lng, name }: CommunityMiniMapProps) {
         container: containerRef.current,
         style: buildTemaMapStyle({
           visualStyle: styleMode,
+          pureCinema: false,
           show3DBuildings: true,
           showCorridors: true,
           showBoundaries: true,
@@ -37,8 +33,8 @@ export function CommunityMiniMap({ lat, lng, name }: CommunityMiniMapProps) {
         center: [lng, lat],
         zoom: 15.2,
         pitch: 58,
-        bearing: -15,
-        maxPitch: 75,
+        bearing: -14,
+        maxPitch: 74,
         attributionControl: false,
       });
     } catch {
@@ -56,7 +52,6 @@ export function CommunityMiniMap({ lat, lng, name }: CommunityMiniMapProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Fly smoothly whenever the visitor steps to another community (1 -> 26)
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -64,76 +59,60 @@ export function CommunityMiniMap({ lat, lng, name }: CommunityMiniMapProps) {
       center: [lng, lat],
       zoom: 15.2,
       pitch: 58,
-      bearing: -15,
+      bearing: -14,
       duration: 1200,
       essential: true,
     });
   }, [lat, lng]);
 
-  // Live toggle between Satellite 3D & Architectural 3D Vector
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !map.isStyleLoaded()) return;
     const isSat = styleMode === 'satellite';
     try {
-      map.setPaintProperty('esri-satellite-layer', 'raster-opacity', isSat ? 0.94 : 0);
+      map.setPaintProperty('esri-satellite-layer', 'raster-opacity', isSat ? 1 : 0);
       map.setLayoutProperty('arch-water', 'visibility', isSat ? 'none' : 'visible');
       map.setLayoutProperty('arch-parks', 'visibility', isSat ? 'none' : 'visible');
-      map.setPaintProperty('osm-buildings-3d', 'fill-extrusion-opacity', isSat ? 0.46 : 0.86);
+      map.setLayoutProperty('osm-roads-minor', 'visibility', isSat ? 'none' : 'visible');
+      map.setLayoutProperty('osm-roads-major', 'visibility', isSat ? 'none' : 'visible');
+      map.setPaintProperty('osm-buildings-3d', 'fill-extrusion-opacity', isSat ? 0.34 : 0.88);
     } catch {
-      // ignore style transition race
+      // ignore transient style load race
     }
   }, [styleMode]);
 
-  const rotateView = () => {
-    const map = mapRef.current;
-    if (!map) return;
-    map.easeTo({ bearing: map.getBearing() + 45, duration: 700 });
-  };
-
   if (failed) {
     return (
-      <div className="w-full h-72 bg-[#101C27] border border-[#F5F4EF]/12 flex items-center justify-center text-xs font-mono-telemetry text-[#929DA6]">
-        3D AERIAL VIEW UNAVAILABLE ON THIS DEVICE · {name.toUpperCase()}
+      <div className="w-full h-72 bg-[#141416] hairline-all flex items-center justify-center text-xs text-[#8E8B84]">
+        Interactive 3D aerial view is unavailable on this device · {name}
       </div>
     );
   }
 
   return (
-    <div className="relative w-full h-72 sm:h-80 border border-[#F5F4EF]/15 overflow-hidden bg-[#080D12]">
+    <div className="relative w-full h-80 sm:h-96 overflow-hidden bg-[#0A0A0B] hairline-all">
       <div ref={containerRef} className="w-full h-full" />
 
-      <div className="absolute top-3 left-3 z-10 px-2.5 py-1 bg-[#080D12]/85 backdrop-blur-md border border-[#F5F4EF]/15 font-mono-telemetry text-[9px] tracking-[0.18em] text-[#54D6E8] uppercase">
-        LIVE 3D AERIAL SATELLITE · {name}
-      </div>
-
-      <div className="absolute top-3 right-3 z-10 flex items-center gap-1.5">
+      <div className="absolute top-4 right-4 z-10 flex items-center gap-4 px-4 py-2 bg-[#0A0A0B]/82 backdrop-blur-md hairline-all">
         <button
           type="button"
           onClick={() =>
             setStyleMode((m) => (m === 'satellite' ? 'architectural' : 'satellite'))
           }
-          className="flex items-center gap-1.5 px-2.5 py-1.5 bg-[#080D12]/85 border border-[#F5F4EF]/18 font-mono-telemetry text-[9px] tracking-[0.15em] text-[#F5F4EF] hover:border-[#54D6E8] cursor-pointer"
+          className="text-[10px] uppercase tracking-[0.2em] text-[#F4F0E8] hover:text-[#C8A26A] transition-colors cursor-pointer"
         >
-          {styleMode === 'satellite' ? (
-            <>
-              <Globe className="w-3 h-3 text-[#54D6E8]" />
-              <span>3D VECTOR</span>
-            </>
-          ) : (
-            <>
-              <Satellite className="w-3 h-3 text-[#54D6E8]" />
-              <span>SATELLITE</span>
-            </>
-          )}
+          {styleMode === 'satellite' ? '3D Architectural' : 'Satellite Aerial'}
         </button>
+        <span className="w-px h-3 bg-[#F4F0E8]/20" />
         <button
           type="button"
-          onClick={rotateView}
-          aria-label="Rotate 3D aerial view"
-          className="p-1.5 bg-[#080D12]/85 border border-[#F5F4EF]/18 text-[#F5F4EF] hover:border-[#54D6E8] hover:text-[#54D6E8] cursor-pointer"
+          onClick={() => {
+            const m = mapRef.current;
+            if (m) m.easeTo({ bearing: m.getBearing() + 45, duration: 700 });
+          }}
+          className="text-[10px] uppercase tracking-[0.2em] text-[#8E8B84] hover:text-[#F4F0E8] transition-colors cursor-pointer"
         >
-          <RotateCw className="w-3.5 h-3.5" />
+          Rotate
         </button>
       </div>
     </div>

@@ -1,5 +1,4 @@
 import { useEffect } from 'react';
-import { ArrowUpRight, X } from 'lucide-react';
 import type { ArchivePhoto } from '../../data/mediaArchive';
 
 interface PhotoLightboxProps {
@@ -21,62 +20,59 @@ export function PhotoLightbox({ photo, onClose }: PhotoLightboxProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#080D12]/95 backdrop-blur-xl flex items-center justify-center p-4 sm:p-8"
+      className="fixed inset-0 z-50 bg-[#0A0A0B]/96 backdrop-blur-xl flex flex-col justify-between p-6 sm:p-12"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label={photo.title}
     >
       <div
-        className="relative max-w-6xl w-full glass-editorial overflow-hidden shadow-2xl"
+        className="max-w-6xl w-full mx-auto flex items-center justify-between"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#F5F4EF]/12">
-          <div className="flex items-center gap-3">
-            <span className="font-mono-telemetry text-[10px] tracking-[0.22em] text-[#54D6E8] uppercase">
-              {photo.locationLabel}
-            </span>
-            <span className="hidden sm:inline font-mono-telemetry text-[10px] text-[#929DA6]">
-              · {photo.resolution}
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close photograph viewer"
-            className="p-1.5 text-[#929DA6] hover:text-[#F5F4EF] cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+        <span className="text-[11px] uppercase tracking-[0.24em] text-[#8E8B84]">
+          {photo.locationLabel}
+        </span>
+        <button
+          type="button"
+          onClick={onClose}
+          className="text-[11px] uppercase tracking-[0.24em] text-[#F4F0E8]/80 hover:text-[#C8A26A] cursor-pointer"
+        >
+          Close
+        </button>
+      </div>
 
-        <div className="bg-[#080D12] flex items-center justify-center max-h-[74vh] overflow-hidden">
-          <img
-            src={photo.src}
-            alt={photo.alt}
-            className="max-h-[74vh] w-auto object-contain"
-          />
-        </div>
+      <div
+        className="flex-1 flex items-center justify-center my-6 min-h-0"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <img
+          src={photo.src}
+          alt={photo.alt}
+          className="max-h-[74vh] max-w-full object-contain"
+        />
+      </div>
 
-        <div className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-t border-[#F5F4EF]/12">
-          <div className="max-w-3xl">
-            <h3 className="font-display text-lg font-bold text-[#F5F4EF]">{photo.title}</h3>
-            <p className="text-sm text-[#CBD5DC] leading-relaxed mt-1">{photo.caption}</p>
-            <p className="font-mono-telemetry text-[10px] tracking-[0.14em] text-[#929DA6] mt-2">
-              PHOTOGRAPHER: {photo.credit} · LICENSE: {photo.license}
-            </p>
-          </div>
-
-          <a
-            href={photo.sourceUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-4 py-2 border border-[#54D6E8]/45 text-[#54D6E8] font-mono-telemetry text-[10px] tracking-[0.16em] uppercase hover:bg-[#54D6E8]/15 transition-colors shrink-0"
-          >
-            <span>Wikimedia Record</span>
-            <ArrowUpRight className="w-3.5 h-3.5" />
-          </a>
+      <div
+        className="max-w-5xl w-full mx-auto flex flex-col sm:flex-row sm:items-end justify-between gap-4 pt-5 hairline-t"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div>
+          <h3 className="font-editorial text-2xl text-[#F4F0E8] font-light">
+            {photo.title}
+          </h3>
+          <p className="text-xs sm:text-sm text-[#8E8B84] mt-1 max-w-2xl leading-relaxed">
+            {photo.caption}
+          </p>
         </div>
+        <a
+          href={photo.sourceUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-[10px] uppercase tracking-[0.2em] text-[#C8A26A] hover:text-[#F4F0E8] transition-colors shrink-0"
+        >
+          {photo.credit} · {photo.license} ↗
+        </a>
       </div>
     </div>
   );

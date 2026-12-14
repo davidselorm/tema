@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { ArrowUpRight, Maximize2 } from 'lucide-react';
 import {
   ALL_ARCHIVE_PHOTOS,
   type ArchivePhoto,
@@ -11,13 +10,13 @@ interface PhotographicGallerySectionProps {
 }
 
 const THEMES: { id: 'all' | GalleryTheme; label: string }[] = [
-  { id: 'all', label: `Full Archive (${ALL_ARCHIVE_PHOTOS.length})` },
-  { id: 'maritime', label: 'Port & Maritime' },
-  { id: 'heritage', label: 'Fishing & Heritage' },
-  { id: 'communities', label: 'Communities & Urban' },
-  { id: 'industry', label: 'Industry & Mobility' },
-  { id: 'coast', label: 'Coast & Lagoons' },
-  { id: 'people', label: 'People & Markets' },
+  { id: 'all', label: `All (${ALL_ARCHIVE_PHOTOS.length})` },
+  { id: 'maritime', label: 'Maritime' },
+  { id: 'heritage', label: 'Heritage' },
+  { id: 'communities', label: 'Communities' },
+  { id: 'industry', label: 'Industry' },
+  { id: 'coast', label: 'Coastline' },
+  { id: 'people', label: 'People' },
 ];
 
 export function PhotographicGallerySection({
@@ -36,99 +35,82 @@ export function PhotographicGallerySection({
   return (
     <section
       id="gallery"
-      className="relative z-10 py-24 sm:py-32 px-5 sm:px-10 lg:px-16 bg-[#080D12] border-t border-[#F5F4EF]/10"
+      className="relative w-full bg-[#111113] py-28 sm:py-40 hairline-t"
     >
-      <div className="max-w-[1540px] w-full mx-auto">
-        <div className="border-t border-[#F5F4EF]/15 pt-6 mb-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-          <div className="max-w-3xl">
-            <div className="font-mono-telemetry text-[11px] tracking-[0.28em] text-[#54D6E8] uppercase mb-3">
-              CURATED VISUAL ARCHIVE · ZERO STOCK SUBSTITUTES
-            </div>
-            <h2 className="font-display text-3xl sm:text-5xl xl:text-6xl font-extrabold tracking-[-0.03em] text-[#F5F4EF]">
-              TEMA IN HIGH DEFINITION
-            </h2>
-            <p className="text-sm sm:text-base text-[#929DA6] mt-3 leading-relaxed">
-              Every photograph below has been individually audited for resolution, composition, and
-              verified Tema provenance — spanning 4K drone coastal views, 8.5K harbour panoramas,
-              1911 archival plates, night port operations, and everyday life across the city.
+      <div className="max-w-[1440px] mx-auto px-6 sm:px-12">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-14">
+          <div className="max-w-2xl">
+            <p className="text-[11px] uppercase tracking-[0.3em] text-[#C8A26A] mb-4">
+              Visual Archive · Verified Tema Photography
             </p>
+            <h2 className="font-editorial font-light text-[clamp(2.8rem,6vw,5.2rem)] leading-[0.95] text-[#F4F0E8]">
+              The <span className="italic text-[#C8A26A]">Exhibition</span>
+            </h2>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-7 gap-y-3">
+            {THEMES.map((t) => {
+              const active = activeTheme === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setActiveTheme(t.id)}
+                  className={`pb-1.5 text-[11px] uppercase tracking-[0.2em] border-b transition-colors cursor-pointer ${
+                    active
+                      ? 'text-[#F4F0E8] border-[#C8A26A]'
+                      : 'text-[#8E8B84] border-transparent hover:text-[#F4F0E8]'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        {/* Theme Filter Pills */}
-        <div className="flex flex-wrap gap-2 mb-10">
-          {THEMES.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setActiveTheme(t.id)}
-              className={`px-3.5 py-2 font-mono-telemetry text-[10px] tracking-[0.16em] uppercase border transition-colors cursor-pointer ${
-                activeTheme === t.id
-                  ? 'bg-[#54D6E8] text-[#080D12] border-[#54D6E8] font-semibold'
-                  : 'bg-[#101C27]/60 text-[#CBD5DC] border-[#F5F4EF]/12 hover:border-[#F5F4EF]/35'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Asymmetric Editorial Photo Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {/* Pure Museum Photo Grid — Zero Overlaid Text, Zero Corner Badges */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-14">
           {photos.map((photo, idx) => {
-            const isHeroWide = photo.orientation === 'wide' && idx % 5 === 0;
+            const spanWide = photo.orientation === 'wide' && idx % 4 === 0;
             return (
               <figure
                 key={photo.id}
-                className={`group flex flex-col ${isHeroWide ? 'md:col-span-2' : ''}`}
+                className={`group ${spanWide ? 'md:col-span-2' : ''}`}
               >
-                <div
-                  className={`relative overflow-hidden border border-[#F5F4EF]/12 bg-[#101C27] ${
-                    isHeroWide ? 'aspect-[21/9]' : 'aspect-[16/10]'
+                <button
+                  type="button"
+                  onClick={() => onInspectPhoto(photo)}
+                  className={`block w-full overflow-hidden bg-[#161618] cursor-zoom-in ${
+                    spanWide ? 'aspect-[21/9]' : 'aspect-[16/10]'
                   }`}
+                  aria-label={`View ${photo.title}`}
                 >
                   <img
                     src={photo.src}
                     alt={photo.alt}
                     loading="lazy"
                     decoding="async"
-                    className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                    className="w-full h-full object-cover transition-transform duration-1000 ease-out group-hover:scale-[1.04]"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#080D12]/85 via-transparent to-[#080D12]/15 pointer-events-none" />
+                </button>
 
-                  <span className="absolute top-3 left-3 px-2 py-0.5 bg-[#080D12]/82 font-mono-telemetry text-[9px] tracking-[0.16em] text-[#54D6E8] uppercase">
-                    {photo.resolution}
-                  </span>
-
-                  <button
-                    type="button"
-                    onClick={() => onInspectPhoto(photo)}
-                    aria-label={`Inspect ${photo.title}`}
-                    className="absolute top-3 right-3 p-2 bg-[#080D12]/80 border border-[#F5F4EF]/18 text-[#F5F4EF] hover:text-[#54D6E8] cursor-pointer"
-                  >
-                    <Maximize2 className="w-3.5 h-3.5" />
-                  </button>
-
-                  <div className="absolute bottom-3 left-3.5 right-3.5">
-                    <div className="font-mono-telemetry text-[9px] tracking-[0.18em] text-[#E5A94C] uppercase">
-                      {photo.locationLabel}
-                    </div>
-                    <div className="font-display text-sm sm:text-base font-bold text-[#F5F4EF] mt-0.5">
+                <figcaption className="mt-3.5 flex items-baseline justify-between gap-4">
+                  <div>
+                    <div className="font-editorial text-lg text-[#F4F0E8] font-light">
                       {photo.title}
                     </div>
+                    <div className="text-[11px] text-[#5E5C57] mt-0.5">
+                      {photo.locationLabel}
+                    </div>
                   </div>
-                </div>
-
-                <figcaption className="mt-2.5 flex items-center justify-between gap-2 font-mono-telemetry text-[9.5px] text-[#929DA6]">
-                  <span className="truncate">{photo.credit}</span>
                   <a
                     href={photo.sourceUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-[#54D6E8]/80 hover:text-[#54D6E8] shrink-0"
+                    className="text-[10px] uppercase tracking-[0.16em] text-[#8E8B84] hover:text-[#C8A26A] transition-colors shrink-0"
                   >
-                    <span>{photo.license}</span>
-                    <ArrowUpRight className="w-3 h-3" />
+                    {photo.credit} ↗
                   </a>
                 </figcaption>
               </figure>

@@ -1,26 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Building2,
-  Camera,
-  ChevronLeft,
-  ChevronRight,
-  Compass,
-  GraduationCap,
-  Landmark,
-  MapPin,
-  Maximize2,
-  Navigation,
-  Route,
-  Search,
-  ShoppingBag,
-  Trees,
-  X,
-} from 'lucide-react';
-import {
   COMMUNITIES_26,
   type CommunityRecord,
   type CommunitySector,
-  type MunicipalityType,
 } from '../../data/communities26';
 import { MEDIA_ARCHIVE, type ArchivePhoto } from '../../data/mediaArchive';
 import { CommunityMiniMap } from './CommunityMiniMap';
@@ -32,29 +14,12 @@ interface CommunitiesExplorerSectionProps {
   onFlyMain3DMap: (community: CommunityRecord) => void;
 }
 
-const SECTORS: ('All' | CommunitySector)[] = [
-  'All',
-  'Core Metropolis (1–12)',
-  'Tema West Corridor (13–20)',
-  'Northern & Eastern Expansion (21–26)',
+const SECTORS: { id: 'All' | CommunitySector; label: string }[] = [
+  { id: 'All', label: 'All 26' },
+  { id: 'Core Metropolis (1–12)', label: 'Core 01–12' },
+  { id: 'Tema West Corridor (13–20)', label: 'Tema West 13–20' },
+  { id: 'Northern & Eastern Expansion (21–26)', label: 'North & East 21–26' },
 ];
-
-const MUNICIPALITIES: ('All' | MunicipalityType)[] = [
-  'All',
-  'Tema Metropolitan Assembly',
-  'Tema West Municipal Assembly',
-  'Kpone-Katamanso Municipal Assembly',
-];
-
-function getMunicipalityBadgeClass(m: MunicipalityType): string {
-  if (m === 'Tema Metropolitan Assembly') {
-    return 'border-[#54D6E8]/40 bg-[#54D6E8]/10 text-[#54D6E8]';
-  }
-  if (m === 'Tema West Municipal Assembly') {
-    return 'border-[#7CC6FE]/40 bg-[#7CC6FE]/10 text-[#7CC6FE]';
-  }
-  return 'border-[#E5A94C]/45 bg-[#E5A94C]/10 text-[#E5A94C]';
-}
 
 export function CommunitiesExplorerSection({
   selectedCommunityId,
@@ -63,32 +28,28 @@ export function CommunitiesExplorerSection({
   onFlyMain3DMap,
 }: CommunitiesExplorerSectionProps) {
   const [sectorFilter, setSectorFilter] = useState<'All' | CommunitySector>('All');
-  const [muniFilter, setMuniFilter] = useState<'All' | MunicipalityType>('All');
   const [query, setQuery] = useState('');
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return COMMUNITIES_26.filter((c) => {
       if (sectorFilter !== 'All' && c.sector !== sectorFilter) return false;
-      if (muniFilter !== 'All' && c.municipality !== muniFilter) return false;
       if (!q) return true;
       return (
         c.name.toLowerCase().includes(q) ||
         String(c.number) === q ||
         c.municipality.toLowerCase().includes(q) ||
-        c.geographicalDescription.toLowerCase().includes(q) ||
         c.landmarks.some((l) => l.toLowerCase().includes(q)) ||
         c.schoolsAndInstitutions.some((s) => s.toLowerCase().includes(q))
       );
     });
-  }, [sectorFilter, muniFilter, query]);
+  }, [sectorFilter, query]);
 
   const activeCommunity = useMemo(
     () => COMMUNITIES_26.find((c) => c.id === selectedCommunityId) ?? null,
     [selectedCommunityId],
   );
 
-  // Keyboard navigation inside the dedicated Community Dossier (Escape, ArrowLeft, ArrowRight)
   useEffect(() => {
     if (!activeCommunity) return;
     const onKey = (e: KeyboardEvent) => {
@@ -115,80 +76,64 @@ export function CommunitiesExplorerSection({
   return (
     <section
       id="communities-26"
-      className="relative z-10 py-24 sm:py-32 px-5 sm:px-10 lg:px-16 bg-gradient-to-b from-[#080D12]/80 via-[#080D12]/94 to-[#080D12]/96"
+      className="relative w-full bg-[#0A0A0B] py-28 sm:py-40 hairline-t"
     >
-      <div className="max-w-[1540px] w-full mx-auto">
-        {/* Header */}
-        <div className="border-t border-[#F5F4EF]/15 pt-6 mb-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-          <div className="max-w-3xl">
-            <div className="font-mono-telemetry text-[11px] tracking-[0.28em] text-[#54D6E8] uppercase mb-3">
-              COMPLETE METROPOLITAN DIRECTORY · COMMUNITIES 01 — 26
-            </div>
-            <h2 className="font-display text-3xl sm:text-5xl xl:text-6xl font-extrabold tracking-[-0.03em] text-[#F5F4EF]">
-              ALL 26 PLANNED COMMUNITIES
+      <div className="max-w-[1440px] mx-auto px-6 sm:px-12">
+        {/* Quiet Editorial Index Header */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end mb-14 sm:mb-20">
+          <div className="lg:col-span-7">
+            <p className="text-[11px] uppercase tracking-[0.3em] text-[#C8A26A] mb-4">
+              Architectural Index · 01 — 26
+            </p>
+            <h2 className="font-editorial font-light text-[clamp(2.8rem,6.5vw,5.6rem)] leading-[0.95] tracking-[-0.02em] text-[#F4F0E8]">
+              The Twenty-Six <span className="italic text-[#C8A26A]">Communities</span>
             </h2>
-            <p className="text-sm sm:text-base text-[#929DA6] mt-3 leading-relaxed">
-              Every single numbered community in Greater Tema — from Community 1 on the Greenwich
-              Meridian to Community 26 in Kpone. Select any community to launch its dedicated
-              dossier with live interactive 3D satellite imagery, verified roads, landmarks,
-              schools, administrative status, and field photography archive.
+          </div>
+
+          <div className="lg:col-span-5 space-y-6">
+            <p className="text-sm sm:text-base text-[#8E8B84] leading-[1.8]">
+              Every numbered community conceived under the Tema Development Corporation master
+              plan — clearly distinguished across Tema Metropolitan Assembly, Tema West
+              Municipal Assembly (established 2018), and Kpone-Katamanso. Select any row to open
+              its full monograph.
             </p>
           </div>
-
-          {/* Search input */}
-          <div className="relative w-full lg:w-80">
-            <Search className="w-4 h-4 text-[#929DA6] absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search community, school, road..."
-              className="w-full pl-10 pr-4 py-3 bg-[#101C27]/85 border border-[#F5F4EF]/15 text-sm text-[#F5F4EF] placeholder:text-[#929DA6] focus:outline-none focus:border-[#54D6E8] transition-colors"
-            />
-          </div>
         </div>
 
-        {/* Filter Bar: Geographical Sector & Administrative Municipality */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 mb-8 border-b border-[#F5F4EF]/10">
-          <div className="flex flex-wrap gap-2">
-            {SECTORS.map((sec) => (
-              <button
-                key={sec}
-                type="button"
-                onClick={() => setSectorFilter(sec)}
-                className={`px-3.5 py-2 font-mono-telemetry text-[10px] tracking-[0.15em] uppercase border transition-colors cursor-pointer ${
-                  sectorFilter === sec
-                    ? 'bg-[#54D6E8] text-[#080D12] border-[#54D6E8] font-semibold'
-                    : 'bg-[#101C27]/60 text-[#CBD5DC] border-[#F5F4EF]/12 hover:border-[#F5F4EF]/35'
-                }`}
-              >
-                {sec}
-              </button>
-            ))}
+        {/* Minimal Underline Filter Bar & Clean Inline Search */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 hairline-b mb-2">
+          <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
+            {SECTORS.map((sec) => {
+              const active = sectorFilter === sec.id;
+              return (
+                <button
+                  key={sec.id}
+                  type="button"
+                  onClick={() => setSectorFilter(sec.id)}
+                  className={`pb-2 text-xs uppercase tracking-[0.2em] transition-colors cursor-pointer border-b ${
+                    active
+                      ? 'text-[#F4F0E8] border-[#C8A26A]'
+                      : 'text-[#8E8B84] border-transparent hover:text-[#F4F0E8]'
+                  }`}
+                >
+                  {sec.label}
+                </button>
+              );
+            })}
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            {MUNICIPALITIES.map((m) => (
-              <button
-                key={m}
-                type="button"
-                onClick={() => setMuniFilter(m)}
-                className={`px-3 py-1.5 font-mono-telemetry text-[9px] tracking-[0.14em] uppercase border transition-colors cursor-pointer ${
-                  muniFilter === m
-                    ? 'border-[#54D6E8] bg-[#54D6E8]/15 text-[#54D6E8]'
-                    : 'border-[#F5F4EF]/10 text-[#929DA6] hover:text-[#F5F4EF]'
-                }`}
-              >
-                {m === 'All'
-                  ? 'All Assemblies'
-                  : m.replace(' Assembly', '').replace(' Metropolitan', ' Metro')}
-              </button>
-            ))}
-          </div>
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Filter by community, school, or road..."
+            aria-label="Filter the 26 communities"
+            className="w-full md:w-72 pb-2 bg-transparent border-b border-[#F4F0E8]/20 text-sm text-[#F4F0E8] placeholder:text-[#5E5C57] focus:outline-none focus:border-[#C8A26A] transition-colors"
+          />
         </div>
 
-        {/* 26-Community Architectural Directory Matrix */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-px bg-[#F5F4EF]/10 border border-[#F5F4EF]/12">
+        {/* Locomotive-Style Architectural Editorial Row List (Zero Boxy Card Walls) */}
+        <div className="divide-y divide-[#F4F0E8]/10">
           {filtered.map((c) => {
             const leadPhoto = c.photoIds[0] ? MEDIA_ARCHIVE[c.photoIds[0]] : null;
             return (
@@ -196,56 +141,47 @@ export function CommunitiesExplorerSection({
                 key={c.id}
                 type="button"
                 onClick={() => onSelectCommunityId(c.id)}
-                className="group text-left bg-[#0A1118] hover:bg-[#101C27] transition-colors p-5 sm:p-6 flex flex-col justify-between min-h-[250px] cursor-pointer relative overflow-hidden"
+                className="group w-full py-6 sm:py-7 grid grid-cols-12 gap-4 sm:gap-6 items-center text-left transition-colors hover:bg-[#111113]/65 px-2 sm:px-4 -mx-2 sm:-mx-4 cursor-pointer"
               >
-                {/* Subtle preview thumbnail strip if authentic ground photography exists */}
-                {leadPhoto && (
-                  <div className="mb-4 -mx-5 sm:-mx-6 -mt-5 sm:-mt-6 h-32 overflow-hidden relative border-b border-[#F5F4EF]/10">
-                    <img
-                      src={leadPhoto.src}
-                      alt={leadPhoto.alt}
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-105 transition-all duration-500"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0A1118] via-transparent to-transparent" />
-                    <span className="absolute bottom-2 right-2.5 px-2 py-0.5 bg-[#080D12]/80 font-mono-telemetry text-[9px] tracking-[0.16em] text-[#54D6E8]">
-                      {c.photoIds.length} PHOTO{c.photoIds.length > 1 ? 'S' : ''} + 3D AERIAL
-                    </span>
-                  </div>
-                )}
-
-                <div>
-                  <div className="flex items-start justify-between gap-2 mb-3">
-                    <span className="font-display text-3xl sm:text-4xl font-extrabold text-[#F5F4EF]/20 group-hover:text-[#54D6E8] transition-colors leading-none">
-                      {String(c.number).padStart(2, '0')}
-                    </span>
-                    <span
-                      className={`px-2 py-0.5 border font-mono-telemetry text-[8.5px] tracking-[0.14em] uppercase ${getMunicipalityBadgeClass(
-                        c.municipality,
-                      )}`}
-                    >
-                      {c.municipality === 'Tema Metropolitan Assembly'
-                        ? 'TMA'
-                        : c.municipality === 'Tema West Municipal Assembly'
-                          ? 'TEMA WEST'
-                          : 'KPONE-KATAMANSO'}
-                    </span>
-                  </div>
-
-                  <h3 className="font-display text-lg sm:text-xl font-bold text-[#F5F4EF] group-hover:text-[#54D6E8] transition-colors">
-                    {c.name}
-                  </h3>
-
-                  <p className="text-xs text-[#929DA6] mt-2 leading-relaxed line-clamp-3">
-                    {c.geographicalDescription}
-                  </p>
+                {/* Numeral */}
+                <div className="col-span-2 sm:col-span-1 font-editorial text-2xl sm:text-3xl font-light text-[#5E5C57] group-hover:text-[#C8A26A] transition-colors">
+                  {String(c.number).padStart(2, '0')}
                 </div>
 
-                <div className="mt-5 pt-3 border-t border-[#F5F4EF]/8 flex items-center justify-between gap-2 font-mono-telemetry text-[9px] tracking-[0.15em]">
-                  <span className="text-[#929DA6] truncate">{c.dms}</span>
-                  <span className="text-[#54D6E8] shrink-0 group-hover:translate-x-0.5 transition-transform">
-                    EXPLORE →
+                {/* Community Name */}
+                <div className="col-span-10 sm:col-span-4 lg:col-span-3">
+                  <div className="font-editorial text-2xl sm:text-3xl font-light text-[#F4F0E8] group-hover:text-[#C8A26A] transition-colors">
+                    {c.name}
+                  </div>
+                  <div className="text-[11px] text-[#5E5C57] mt-0.5 sm:hidden">
+                    {c.municipality}
+                  </div>
+                </div>
+
+                {/* Municipality */}
+                <div className="hidden sm:block sm:col-span-3 lg:col-span-3 text-xs text-[#8E8B84]">
+                  {c.municipality.replace(' Assembly', '')}
+                </div>
+
+                {/* Brief Geographic Note */}
+                <div className="hidden lg:block lg:col-span-3 text-xs text-[#5E5C57] truncate pr-4">
+                  {c.geographicalPosition}
+                </div>
+
+                {/* Subtle Preview Thumb + Action */}
+                <div className="hidden sm:flex sm:col-span-4 lg:col-span-2 items-center justify-end gap-4">
+                  {leadPhoto && (
+                    <div className="w-16 h-10 overflow-hidden bg-[#141416] opacity-75 group-hover:opacity-100 transition-opacity shrink-0">
+                      <img
+                        src={leadPhoto.src}
+                        alt=""
+                        loading="lazy"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  )}
+                  <span className="text-[10px] uppercase tracking-[0.22em] text-[#8E8B84] group-hover:text-[#F4F0E8] transition-colors shrink-0">
+                    Explore →
                   </span>
                 </div>
               </button>
@@ -254,282 +190,178 @@ export function CommunitiesExplorerSection({
         </div>
 
         {filtered.length === 0 && (
-          <div className="py-16 text-center border border-[#F5F4EF]/10 bg-[#0A1118] text-sm text-[#929DA6]">
-            No communities matched “{query}”. Clear your search or filter to view all 26
-            planned communities.
-          </div>
+          <p className="py-16 text-center text-sm text-[#8E8B84]">
+            No communities matched “{query}”.
+          </p>
         )}
       </div>
 
-      {/* DEDICATED FULL-VIEWPORT COMMUNITY DOSSIER MODAL (Seamless C1 <-> C26 Navigation) */}
+      {/* DEDICATED FULL-SCREEN QUIET-LUXURY COMMUNITY MONOGRAPH (Seamless 01 <-> 26 Stepping) */}
       {activeCommunity && (
         <div
-          className="fixed inset-0 z-50 bg-[#080D12]/94 backdrop-blur-xl overflow-y-auto"
+          className="fixed inset-0 z-50 bg-[#0A0A0B]/98 backdrop-blur-xl overflow-y-auto"
           role="dialog"
           aria-modal="true"
-          aria-label={`${activeCommunity.name} Dossier`}
+          aria-label={`${activeCommunity.name} Monograph`}
           data-lenis-prevent
         >
-          {/* Sticky Dossier Top Bar with Seamless Prev/Next Community Stepping */}
-          <div className="sticky top-0 z-20 bg-[#080D12]/92 backdrop-blur-lg border-b border-[#F5F4EF]/12 px-5 sm:px-10 py-4">
-            <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => stepCommunity(-1)}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 border border-[#F5F4EF]/18 text-[#F5F4EF] hover:border-[#54D6E8] hover:text-[#54D6E8] font-mono-telemetry text-[10px] tracking-[0.14em] cursor-pointer"
-                >
-                  <ChevronLeft className="w-3.5 h-3.5" />
-                  <span>C{activeCommunity.number === 1 ? 26 : activeCommunity.number - 1}</span>
-                </button>
-                <span className="font-mono-telemetry text-[11px] tracking-[0.22em] text-[#54D6E8]">
-                  COMMUNITY {String(activeCommunity.number).padStart(2, '0')} / 26
-                </span>
-                <button
-                  type="button"
-                  onClick={() => stepCommunity(1)}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 border border-[#F5F4EF]/18 text-[#F5F4EF] hover:border-[#54D6E8] hover:text-[#54D6E8] font-mono-telemetry text-[10px] tracking-[0.14em] cursor-pointer"
-                >
-                  <span>C{activeCommunity.number === 26 ? 1 : activeCommunity.number + 1}</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
+          {/* Minimal Sticky Top Bar */}
+          <div className="sticky top-0 z-20 bg-[#0A0A0B]/92 backdrop-blur-md hairline-b px-6 sm:px-12 h-16 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-6">
+              <button
+                type="button"
+                onClick={() => stepCommunity(-1)}
+                className="text-[11px] uppercase tracking-[0.2em] text-[#8E8B84] hover:text-[#F4F0E8] cursor-pointer"
+              >
+                ← Prev
+              </button>
+              <span className="text-[11px] tracking-[0.24em] text-[#C8A26A]">
+                {String(activeCommunity.number).padStart(2, '0')} / 26
+              </span>
+              <button
+                type="button"
+                onClick={() => stepCommunity(1)}
+                className="text-[11px] uppercase tracking-[0.2em] text-[#8E8B84] hover:text-[#F4F0E8] cursor-pointer"
+              >
+                Next →
+              </button>
+            </div>
 
-              <div className="flex items-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    onSelectCommunityId(null);
-                    onFlyMain3DMap(activeCommunity);
-                  }}
-                  className="inline-flex items-center gap-2 px-3.5 py-2 bg-[#54D6E8] text-[#080D12] font-mono-telemetry text-[10px] font-semibold tracking-[0.16em] uppercase hover:bg-[#7ae2f0] cursor-pointer"
-                >
-                  <Navigation className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">View on Main 3D Map</span>
-                  <span className="sm:hidden">3D Map</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => onSelectCommunityId(null)}
-                  className="p-2 border border-[#F5F4EF]/20 text-[#F5F4EF] hover:border-[#54D6E8] cursor-pointer"
-                  aria-label="Close community dossier"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
+            <div className="flex items-center gap-6">
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectCommunityId(null);
+                  onFlyMain3DMap(activeCommunity);
+                }}
+                className="hidden sm:inline text-[11px] uppercase tracking-[0.2em] text-[#C8A26A] hover:text-[#F4F0E8] cursor-pointer"
+              >
+                Locate on 3D Map
+              </button>
+              <button
+                type="button"
+                onClick={() => onSelectCommunityId(null)}
+                className="text-[11px] uppercase tracking-[0.2em] text-[#F4F0E8]/80 hover:text-[#C8A26A] cursor-pointer"
+              >
+                Close
+              </button>
             </div>
           </div>
 
-          {/* Community Dossier Content */}
-          <div className="max-w-6xl mx-auto px-5 sm:px-10 py-8 sm:py-12 space-y-10">
-            {/* Title & Administrative Status */}
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-[#F5F4EF]/12 pb-8">
-              <div>
-                <div className="flex flex-wrap items-center gap-2.5 mb-3">
-                  <span
-                    className={`px-2.5 py-1 border font-mono-telemetry text-[10px] tracking-[0.16em] uppercase ${getMunicipalityBadgeClass(
-                      activeCommunity.municipality,
-                    )}`}
-                  >
-                    {activeCommunity.municipality}
-                  </span>
-                  <span className="px-2.5 py-1 border border-[#F5F4EF]/15 font-mono-telemetry text-[10px] tracking-[0.16em] text-[#929DA6] uppercase">
-                    {activeCommunity.sector}
-                  </span>
-                </div>
-
-                <h2 className="font-display text-4xl sm:text-6xl font-extrabold tracking-[-0.03em] text-[#F5F4EF]">
-                  {activeCommunity.name}
-                </h2>
-                <p className="text-sm sm:text-base text-[#54D6E8] mt-2">
-                  {activeCommunity.geographicalPosition}
-                </p>
-              </div>
-
-              <div className="font-mono-telemetry text-xs text-[#929DA6] lg:text-right space-y-1">
-                <div className="flex items-center lg:justify-end gap-2 text-[#F5F4EF]">
-                  <Compass className="w-4 h-4 text-[#54D6E8]" />
-                  <span>{activeCommunity.dms}</span>
-                </div>
-                <p className="text-[11px] max-w-sm leading-relaxed">
-                  {activeCommunity.municipalityNote}
-                </p>
-              </div>
+          <div className="max-w-5xl mx-auto px-6 sm:px-12 py-12 sm:py-16 space-y-14">
+            {/* Monograph Header */}
+            <div className="space-y-4">
+              <p className="text-[11px] uppercase tracking-[0.28em] text-[#C8A26A]">
+                {activeCommunity.municipality} · {activeCommunity.dms}
+              </p>
+              <h2 className="font-editorial font-light text-5xl sm:text-7xl text-[#F4F0E8] leading-[0.95]">
+                {activeCommunity.name}
+              </h2>
+              <p className="font-editorial italic text-xl sm:text-2xl text-[#8E8B84] font-light">
+                {activeCommunity.geographicalPosition}
+              </p>
             </div>
 
-            {/* Live Interactive 3D Satellite Aerial View of THIS Community */}
-            <div className="space-y-2">
+            {/* Live High-Res Interactive 3D Satellite Aerial View of This Community */}
+            <div className="space-y-3">
               <CommunityMiniMap
                 lat={activeCommunity.lat}
                 lng={activeCommunity.lng}
                 name={activeCommunity.name}
               />
-              <p className="font-mono-telemetry text-[10px] tracking-[0.14em] text-[#929DA6]">
-                INTERACTIVE HIGH-RESOLUTION SATELLITE & REAL OPENSTREETMAP 3D BUILDINGS — DRAG TO
-                PAN, SCROLL TO ZOOM, OR TOGGLE 3D VECTOR MODE.
+              <p className="text-xs text-[#5E5C57]">
+                Live high-resolution aerial satellite view & real OpenStreetMap 3D buildings of{' '}
+                {activeCommunity.name}. Drag to explore or rotate.
               </p>
             </div>
 
-            {/* Geographical & Historical Overview */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-              <div className="lg:col-span-7 space-y-5">
-                <div>
-                  <h3 className="font-mono-telemetry text-[11px] tracking-[0.22em] text-[#54D6E8] uppercase mb-2">
-                    GEOGRAPHICAL OVERVIEW
-                  </h3>
-                  <p className="text-base text-[#F5F4EF]/92 leading-relaxed">
-                    {activeCommunity.geographicalDescription}
-                  </p>
-                </div>
-
-                <div>
-                  <h3 className="font-mono-telemetry text-[11px] tracking-[0.22em] text-[#54D6E8] uppercase mb-2">
-                    RESIDENTIAL & COMMERCIAL CHARACTER
-                  </h3>
-                  <p className="text-sm sm:text-[15px] text-[#CBD5DC] leading-relaxed">
-                    {activeCommunity.residentialAndCommercial}
-                  </p>
-                </div>
-
-                <div>
-                  <h3 className="font-mono-telemetry text-[11px] tracking-[0.22em] text-[#E5A94C] uppercase mb-2">
-                    HISTORICAL BACKGROUND
-                  </h3>
-                  <p className="text-sm sm:text-[15px] text-[#CBD5DC] leading-relaxed">
-                    {activeCommunity.historicalBackground}
-                  </p>
-                </div>
+            {/* Editorial Two-Column Narrative */}
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pt-4 hairline-t">
+              <div className="md:col-span-7 space-y-6 text-sm sm:text-[15px] text-[#F4F0E8]/82 leading-[1.9]">
+                <p>{activeCommunity.geographicalDescription}</p>
+                <p className="text-[#8E8B84]">{activeCommunity.residentialAndCommercial}</p>
+                <p className="text-[#8E8B84]">{activeCommunity.historicalBackground}</p>
               </div>
 
-              {/* Verified Facts Box */}
-              <div className="lg:col-span-5 glass-editorial p-6 space-y-4">
-                <div className="font-mono-telemetry text-[10px] tracking-[0.22em] text-[#54D6E8] uppercase">
-                  VERIFIED HIGHLIGHTS & FACTS
+              <div className="md:col-span-5 space-y-6">
+                <div className="pb-5 hairline-b">
+                  <div className="text-[10px] uppercase tracking-[0.24em] text-[#C8A26A] mb-2">
+                    Administrative Status
+                  </div>
+                  <p className="text-xs sm:text-sm text-[#8E8B84] leading-relaxed">
+                    {activeCommunity.municipalityNote}
+                  </p>
                 </div>
-                <ul className="space-y-3 text-sm text-[#F5F4EF]/90 leading-relaxed">
-                  {activeCommunity.interestingFacts.map((fact, idx) => (
-                    <li key={idx} className="flex items-start gap-2.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#54D6E8] mt-2 shrink-0" />
-                      <span>{fact}</span>
-                    </li>
-                  ))}
-                </ul>
+
+                <div>
+                  <div className="text-[10px] uppercase tracking-[0.24em] text-[#C8A26A] mb-3">
+                    Verified Notes
+                  </div>
+                  <ul className="space-y-2.5 text-xs sm:text-sm text-[#F4F0E8]/85 leading-relaxed">
+                    {activeCommunity.interestingFacts.map((fact, idx) => (
+                      <li key={idx}>— {fact}</li>
+                    ))}
+                  </ul>
+                </div>
               </div>
             </div>
 
-            {/* Detailed Civic Matrix: Roads, Landmarks, Schools, Markets, Recreation */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 border-t border-[#F5F4EF]/12 pt-8">
-              <div className="glass-subtle p-5 space-y-2.5">
-                <div className="flex items-center gap-2 font-mono-telemetry text-[10px] tracking-[0.2em] text-[#54D6E8] uppercase">
-                  <Route className="w-3.5 h-3.5" />
-                  <span>Roads & Junctions</span>
+            {/* Clean Civic Ledger (No Cluttered Cards) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-8 pt-10 hairline-t">
+              {[
+                { label: 'Roads & Junctions', items: activeCommunity.roadsAndJunctions },
+                { label: 'Notable Landmarks', items: activeCommunity.landmarks },
+                { label: 'Schools & Institutions', items: activeCommunity.schoolsAndInstitutions },
+                { label: 'Markets & Shopping', items: activeCommunity.marketsAndShopping },
+                { label: 'Recreational Spaces', items: activeCommunity.recreationalSpaces },
+              ].map((group) => (
+                <div key={group.label}>
+                  <h3 className="text-[10px] uppercase tracking-[0.24em] text-[#C8A26A] mb-3">
+                    {group.label}
+                  </h3>
+                  <ul className="space-y-2 text-xs sm:text-sm text-[#8E8B84] leading-relaxed">
+                    {group.items.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
                 </div>
-                <ul className="space-y-1.5 text-xs sm:text-sm text-[#CBD5DC] leading-relaxed">
-                  {activeCommunity.roadsAndJunctions.map((item) => (
-                    <li key={item}>• {item}</li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="glass-subtle p-5 space-y-2.5">
-                <div className="flex items-center gap-2 font-mono-telemetry text-[10px] tracking-[0.2em] text-[#54D6E8] uppercase">
-                  <Landmark className="w-3.5 h-3.5" />
-                  <span>Notable Landmarks</span>
-                </div>
-                <ul className="space-y-1.5 text-xs sm:text-sm text-[#CBD5DC] leading-relaxed">
-                  {activeCommunity.landmarks.map((item) => (
-                    <li key={item}>• {item}</li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="glass-subtle p-5 space-y-2.5">
-                <div className="flex items-center gap-2 font-mono-telemetry text-[10px] tracking-[0.2em] text-[#7CC6FE] uppercase">
-                  <GraduationCap className="w-3.5 h-3.5" />
-                  <span>Schools & Institutions</span>
-                </div>
-                <ul className="space-y-1.5 text-xs sm:text-sm text-[#CBD5DC] leading-relaxed">
-                  {activeCommunity.schoolsAndInstitutions.map((item) => (
-                    <li key={item}>• {item}</li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="glass-subtle p-5 space-y-2.5">
-                <div className="flex items-center gap-2 font-mono-telemetry text-[10px] tracking-[0.2em] text-[#E5A94C] uppercase">
-                  <ShoppingBag className="w-3.5 h-3.5" />
-                  <span>Markets & Shopping</span>
-                </div>
-                <ul className="space-y-1.5 text-xs sm:text-sm text-[#CBD5DC] leading-relaxed">
-                  {activeCommunity.marketsAndShopping.map((item) => (
-                    <li key={item}>• {item}</li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="glass-subtle p-5 space-y-2.5">
-                <div className="flex items-center gap-2 font-mono-telemetry text-[10px] tracking-[0.2em] text-[#5AE6B5] uppercase">
-                  <Trees className="w-3.5 h-3.5" />
-                  <span>Recreational Spaces</span>
-                </div>
-                <ul className="space-y-1.5 text-xs sm:text-sm text-[#CBD5DC] leading-relaxed">
-                  {activeCommunity.recreationalSpaces.map((item) => (
-                    <li key={item}>• {item}</li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="glass-subtle p-5 space-y-2.5">
-                <div className="flex items-center gap-2 font-mono-telemetry text-[10px] tracking-[0.2em] text-[#929DA6] uppercase">
-                  <Building2 className="w-3.5 h-3.5" />
-                  <span>Administrative Note</span>
-                </div>
-                <p className="text-xs sm:text-sm text-[#CBD5DC] leading-relaxed">
-                  {activeCommunity.municipalityNote}
-                </p>
-              </div>
+              ))}
             </div>
 
-            {/* Community Photographic Archive & Honest Transparency Note */}
-            <div className="border-t border-[#F5F4EF]/12 pt-8 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2 font-mono-telemetry text-[11px] tracking-[0.22em] text-[#54D6E8] uppercase">
-                  <Camera className="w-4 h-4" />
-                  <span>VERIFIED PHOTOGRAPHIC ARCHIVE · {activeCommunity.name}</span>
-                </div>
-                <span className="font-mono-telemetry text-[10px] tracking-[0.14em] text-[#929DA6]">
-                  {activeCommunity.photoIds.length} VERIFIED GROUND PHOTO
-                  {activeCommunity.photoIds.length === 1 ? '' : 'S'} + LIVE 3D SATELLITE AERIAL
+            {/* Untouched Community Photographic Archive */}
+            <div className="pt-10 hairline-t space-y-6">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h3 className="font-editorial text-3xl font-light text-[#F4F0E8]">
+                  Photographic Archive
+                </h3>
+                <span className="text-[11px] text-[#5E5C57]">
+                  {activeCommunity.photoIds.length} verified ground photograph
+                  {activeCommunity.photoIds.length === 1 ? '' : 's'}
                 </span>
               </div>
 
               {activeCommunity.photoIds.length > 0 && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
                   {activeCommunity.photoIds.map((pid) => {
                     const photo = MEDIA_ARCHIVE[pid];
                     if (!photo) return null;
                     return (
                       <figure key={photo.id} className="group">
-                        <div className="relative aspect-[16/10] overflow-hidden border border-[#F5F4EF]/15 bg-[#101C27]">
+                        <button
+                          type="button"
+                          onClick={() => onInspectPhoto(photo)}
+                          className="block w-full aspect-[16/10] overflow-hidden bg-[#141416] cursor-zoom-in"
+                        >
                           <img
                             src={photo.src}
                             alt={photo.alt}
-                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                           />
-                          <button
-                            type="button"
-                            onClick={() => onInspectPhoto(photo)}
-                            aria-label={`Inspect ${photo.title}`}
-                            className="absolute top-2.5 right-2.5 p-2 bg-[#080D12]/80 border border-[#F5F4EF]/20 text-[#F5F4EF] hover:text-[#54D6E8] cursor-pointer"
-                          >
-                            <Maximize2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                        <figcaption className="mt-2 text-xs text-[#CBD5DC] leading-snug">
-                          {photo.caption}
-                          <span className="block font-mono-telemetry text-[9px] text-[#929DA6] mt-1">
-                            {photo.credit} · {photo.license} · {photo.resolution}
+                        </button>
+                        <figcaption className="mt-2.5 text-xs text-[#8E8B84] leading-relaxed">
+                          {photo.caption}{' '}
+                          <span className="text-[#5E5C57]">
+                            ({photo.credit} · {photo.license})
                           </span>
                         </figcaption>
                       </figure>
@@ -538,31 +370,23 @@ export function CommunitiesExplorerSection({
                 </div>
               )}
 
-              {/* Honest Photography Completeness Disclosure (Never fabricating evidence!) */}
-              <div className="p-4 border-l-2 border-[#E5A94C] bg-[#E5A94C]/8 text-xs sm:text-sm text-[#CBD5DC] leading-relaxed">
-                <strong className="font-mono-telemetry text-[10px] tracking-[0.18em] text-[#E5A94C] uppercase block mb-1">
-                  FIELD PHOTOGRAPHY ARCHIVE STATUS
-                </strong>
+              <p className="text-xs text-[#8E8B84] italic leading-relaxed">
                 {activeCommunity.photographyNote}
-              </div>
+              </p>
             </div>
 
-            {/* Bottom Community Strip for Instant Direct Switching (1 -> 26) */}
-            <div className="border-t border-[#F5F4EF]/12 pt-6 pb-8">
-              <div className="font-mono-telemetry text-[10px] tracking-[0.2em] text-[#929DA6] uppercase mb-3 flex items-center gap-2">
-                <MapPin className="w-3.5 h-3.5 text-[#54D6E8]" />
-                <span>JUMP DIRECTLY TO ANY COMMUNITY (01 — 26)</span>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
+            {/* Quiet Bottom Index Strip to Jump Between All 26 Communities */}
+            <div className="pt-8 pb-6 hairline-t">
+              <div className="flex flex-wrap gap-x-4 gap-y-2">
                 {COMMUNITIES_26.map((item) => (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => onSelectCommunityId(item.id)}
-                    className={`w-10 h-9 font-mono-telemetry text-xs border transition-colors cursor-pointer ${
+                    className={`font-editorial text-lg transition-colors cursor-pointer ${
                       item.id === activeCommunity.id
-                        ? 'bg-[#54D6E8] text-[#080D12] border-[#54D6E8] font-bold'
-                        : 'bg-[#101C27]/70 text-[#CBD5DC] border-[#F5F4EF]/12 hover:border-[#54D6E8]/60 hover:text-[#F5F4EF]'
+                        ? 'text-[#C8A26A] italic underline underline-offset-4'
+                        : 'text-[#5E5C57] hover:text-[#F4F0E8]'
                     }`}
                   >
                     {String(item.number).padStart(2, '0')}

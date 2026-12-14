@@ -2,163 +2,117 @@
 
 @layer base {
   :root {
-    --color-midnight: #080d12;
-    --color-navy: #101c27;
-    --color-ocean: #164a67;
-    --color-cyan: #54d6e8;
-    --color-warm-white: #f5f4ef;
-    --color-muted: #929da6;
-    --color-amber: #e5a94c;
+    --bg-obsidian: #0a0a0b;
+    --bg-charcoal: #111113;
+    --bg-elevated: #161618;
+    --ink-ivory: #f4f0e8;
+    --ink-stone: #8e8b84;
+    --ink-dim: #5e5c57;
+    --accent-gold: #c8a26a;
+    --hairline: rgba(244, 240, 232, 0.11);
   }
 
   html {
-    background-color: #080d12;
-    color: #f5f4ef;
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #0a0a0b;
+    color: #f4f0e8;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-weight: 300;
     scroll-behavior: auto;
     overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   body {
-    background-color: #080d12;
-    color: #f5f4ef;
+    background-color: #0a0a0b;
+    color: #f4f0e8;
     overflow-x: hidden;
     margin: 0;
     padding: 0;
   }
 
   ::selection {
-    background: rgba(84, 214, 232, 0.28);
-    color: #f5f4ef;
+    background: rgba(200, 162, 106, 0.28);
+    color: #f4f0e8;
   }
 }
 
-.font-display {
-  font-family: 'Syne', sans-serif;
+.font-editorial {
+  font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
 }
 
-.font-serif-editorial {
-  font-family: 'Instrument Serif', Georgia, serif;
+.font-sans-clean {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
-.font-mono-telemetry {
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
-}
-
-/* Subtle cinematic film grain overlay - lightweight inline SVG noise */
-.film-grain {
+/* Whisper-quiet subtle analog film grain — zero visual distraction */
+.cinema-grain {
   pointer-events: none;
   position: fixed;
-  inset: -50%;
-  width: 200%;
-  height: 200%;
+  inset: 0;
   z-index: 40;
-  opacity: 0.032;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  animation: grainShift 8s steps(10) infinite;
+  opacity: 0.022;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.78' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-@keyframes grainShift {
-  0%, 100% { transform: translate(0, 0); }
-  10% { transform: translate(-2%, -3%); }
-  20% { transform: translate(-4%, 2%); }
-  30% { transform: translate(3%, -4%); }
-  40% { transform: translate(-2%, 4%); }
-  50% { transform: translate(4%, 1%); }
-  60% { transform: translate(-3%, -2%); }
-  70% { transform: translate(2%, 3%); }
-  80% { transform: translate(-1%, -4%); }
-  90% { transform: translate(3%, 2%); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .film-grain {
-    animation: none;
-  }
-}
-
-/* Custom subtle scrollbar */
+/* Minimal scrollbar */
 ::-webkit-scrollbar {
-  width: 5px;
+  width: 4px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #080d12;
+  background: #0a0a0b;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(84, 214, 232, 0.25);
-  border-radius: 9999px;
+  background: rgba(244, 240, 232, 0.18);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(84, 214, 232, 0.55);
+  background: rgba(200, 162, 106, 0.55);
 }
 
-/* Editorial architectural glass */
-.glass-editorial {
-  background: linear-gradient(155deg, rgba(16, 28, 39, 0.78) 0%, rgba(8, 13, 18, 0.86) 100%);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(245, 244, 239, 0.09);
+/* Subtle editorial hairline utility */
+.hairline-t {
+  border-top: 1px solid rgba(244, 240, 232, 0.11);
 }
 
-.glass-subtle {
-  background: rgba(8, 13, 18, 0.62);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(245, 244, 239, 0.07);
+.hairline-b {
+  border-bottom: 1px solid rgba(244, 240, 232, 0.11);
 }
 
-/* Cinematic gradient masks */
-.vignette-overlay {
-  background: radial-gradient(
-    ellipse at 50% 45%,
-    transparent 45%,
-    rgba(8, 13, 18, 0.55) 85%,
-    rgba(8, 13, 18, 0.9) 100%
-  );
+.hairline-all {
+  border: 1px solid rgba(244, 240, 232, 0.11);
 }
 
-.text-glow-cyan {
-  text-shadow: 0 0 36px rgba(84, 214, 232, 0.28);
+/* MapLibre quiet obsidian overrides */
+.maplibregl-ctrl-group {
+  background: rgba(10, 10, 11, 0.82) !important;
+  border: 1px solid rgba(244, 240, 232, 0.14) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
 }
 
-/* Meridian pulse animation */
-@keyframes meridianPulse {
-  0%, 100% {
-    opacity: 0.45;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.45);
-  }
+.maplibregl-ctrl-group button {
+  background: transparent !important;
+  border-color: rgba(244, 240, 232, 0.1) !important;
 }
 
-.animate-meridian-pulse {
-  animation: meridianPulse 2.8s ease-in-out infinite;
+.maplibregl-ctrl-group button span {
+  filter: invert(0.9) sepia(0.08);
 }
 
-/* Slow ken-burns subtle drift for documentary plates */
-@keyframes slowDrift {
-  0% { transform: scale(1.03) translate3d(0, 0, 0); }
-  50% { transform: scale(1.08) translate3d(-1%, -0.8%, 0); }
-  100% { transform: scale(1.03) translate3d(0, 0, 0); }
+.maplibregl-ctrl-attrib {
+  background: rgba(10, 10, 11, 0.6) !important;
+  color: rgba(244, 240, 232, 0.45) !important;
+  font-size: 9px !important;
 }
 
-.animate-slow-drift {
-  animation: slowDrift 22s ease-in-out infinite;
+.maplibregl-ctrl-attrib a {
+  color: rgba(244, 240, 232, 0.55) !important;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .animate-slow-drift,
-  .animate-meridian-pulse {
-    animation: none;
-  }
-}
-
-/* Lenis recommended smooth scroll integration */
+/* Lenis smooth scroll */
 html.lenis,
 html.lenis body {
   height: auto;
