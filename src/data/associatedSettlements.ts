@@ -56,7 +56,7 @@ export const ASSOCIATED_SETTLEMENTS: AssociatedSettlement[] = [
       'MPS Terminal 3: 16 m deep-water draft · 4 ultra-large vessel berths',
       'Primary maritime transit corridor for Burkina Faso, Mali & Niger',
     ],
-    photoIds: ['portContainersCranes', 'aerialPortTerminal3', 'containerTerminal', 'portHorizon', 'portCrane'],
+    photoIds: ['portContainersCranes', 'aerialMpsTerminal3Closeup', 'aerialPortTerminal3', 'containerTerminal', 'portHorizon', 'portCrane'],
   },
   {
     id: 'tema-fishing-harbour',
@@ -96,7 +96,7 @@ export const ASSOCIATED_SETTLEMENTS: AssociatedSettlement[] = [
       'VALCO Aluminium Smelter & iconic VALCO Roundabout landmark',
       'Adjacent to Ghana Free Zones Enclave & 96.7 km Tema–Mpakadan Railway',
     ],
-    photoIds: ['powershipAerial', 'aerialHeavyIndustrial', 'petroleumPower'],
+    photoIds: ['powershipAerial', 'aerialHeavyIndustrial', 'aerialChemuLagoon', 'community7Freight', 'petroleumPower'],
   },
   {
     id: 'light-industrial-area',
@@ -136,7 +136,7 @@ export const ASSOCIATED_SETTLEMENTS: AssociatedSettlement[] = [
       'Popular Atlantic coastal beach strip along Tema Beach Road',
       'Documented in UK National Archives historical Gold Coast coastal photographs',
     ],
-    photoIds: ['aerialSakumonoCity', 'sakumonoOcean', 'sakumonoSavannah', 'aerialSakumonoLagoon', 'historicArchive'],
+    photoIds: ['aerialSakumonoCity', 'sakumonoOcean', 'sakumonoSavannah', 'sakumonoRamsarWater', 'sakumonoRamsarPano', 'beachHorseriders', 'aerialSakumonoLagoon', 'aerialTemaGolfClub', 'historicArchive'],
   },
   {
     id: 'lashibi',
@@ -177,7 +177,7 @@ export const ASSOCIATED_SETTLEMENTS: AssociatedSettlement[] = [
       'Major power generation & eastern industrial logistics corridor',
       'Coastal beaches & TDC Community 26 housing frontier',
     ],
-    photoIds: ['aerialKpone', 'aerialC25', 'aerialC26'],
+    photoIds: ['kponePalms', 'kponeCoastDune', 'aerialKpone', 'aerialCommunity25Estates', 'aerialC26'],
   },
   {
     id: 'ashaiman',

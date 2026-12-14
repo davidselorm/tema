@@ -124,9 +124,10 @@ export function FinaleBanner({ onBackToTop, onExploreMap }: FinaleBannerProps) {
 
 interface AboutFooterProps {
   onBackToTop: () => void;
+  onOpenAssetDatabase: () => void;
 }
 
-export function AboutFooter({ onBackToTop }: AboutFooterProps) {
+export function AboutFooter({ onBackToTop, onOpenAssetDatabase }: AboutFooterProps) {
   return (
     <footer
       id="about"
@@ -173,9 +174,16 @@ export function AboutFooter({ onBackToTop }: AboutFooterProps) {
               <li>· Ghana Ports and Harbours Authority (GPHA) & MPS Terminal 3</li>
               <li>· Ghana Statistical Service (2021 Population & Housing Census)</li>
               <li>· TDC Ghana Ltd, Doxiadis Associates Ekistics Archive & UK National Archives (1911)</li>
-              <li>· Photography: Agyemang Duah, Kweku Pozybhle Directs (Pexels), Nana B Agyei, William Amo, Mike Norton, JulianGrayscales, USAID, NASA ISS, Wikimedia Commons contributors</li>
-              <li>· Live 3D Satellite & Sub-Meter Aerial Plates: Esri / Maxar World Imagery & OpenStreetMap / OpenFreeMap 3D Buildings</li>
+              <li>· Photography: Agyemang Duah, Kweku Pozybhle Directs (Pexels), JulianGrayscales, Paŭliuk Šapiećka, Nana B Agyei, William Amo, Mike Norton, Matti Blume, Maame1Yaa, MatKumahor, Sunsetsrains, Sayhi2kojo, USAID, NASA ISS, Wikimedia Commons contributors</li>
+              <li>· Live 3D Satellite & 44 Sub-Meter Aerial Plates: Esri / Maxar World Imagery & OpenStreetMap / OpenFreeMap 3D Buildings</li>
             </ul>
+            <button
+              type="button"
+              onClick={onOpenAssetDatabase}
+              className="mt-5 inline-flex items-center gap-2 border-b border-[#C8A26A]/70 pb-1 font-mono-spatial text-[10px] uppercase tracking-[0.24em] text-[#C8A26A] transition-colors hover:text-[#F3EFE6]"
+            >
+              Open Full 77-Plate Asset Database & Commissioning Plan →
+            </button>
           </div>
         </div>
 

@@ -133,18 +133,27 @@ export function PhotoLightbox({
               {photo.caption}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono-spatial text-[10px] uppercase tracking-[0.18em] text-[#8F8C84]">
-            <span>{photo.resolution}</span>
-            <span>Credit: {photo.credit}</span>
-            <span>{photo.license}</span>
-            <a
-              href={photo.sourceUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 text-[#C8A26A] hover:underline"
-            >
-              Source <ExternalLink className="h-3 w-3" />
-            </a>
+          <div className="flex flex-col items-start gap-2 md:items-end">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 font-mono-spatial text-[10px] uppercase tracking-[0.18em] text-[#8F8C84]">
+              <span>{photo.resolution}</span>
+              <span>
+                {photo.communityNumber
+                  ? `Community ${String(photo.communityNumber).padStart(2, '0')}`
+                  : 'Wider Tema'}
+              </span>
+              <span>Credit: {photo.credit}</span>
+              <span>{photo.sourcePlatform}</span>
+              <span>{photo.license}</span>
+              <a
+                href={photo.sourceUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 text-[#C8A26A] hover:underline"
+              >
+                Source <ExternalLink className="h-3 w-3" />
+              </a>
+            </div>
+            <p className="text-[11px] text-[#8F8C84]/85">{photo.attributionRequirement}</p>
           </div>
         </div>
       </div>

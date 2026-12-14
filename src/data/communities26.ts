@@ -84,9 +84,9 @@ export const COMMUNITIES_26: CommunityRecord[] = [
       'Longitude 0°00′ (the Prime Meridian) passes directly through Community 1.',
       'Subdivided internally into numbered "Sites" preserving original mid-century pedestrian-first neighbourhood blocks.',
     ],
-    photoIds: ['aerialC01', 'cityscapeGphaTower', 'cityView'],
+    photoIds: ['aerialC01', 'cityscapeGphaTower', 'aerialGreenwichMeridian', 'aerialTemaSportsStadium', 'calabashAsana', 'cityView'],
     photographyNote:
-      'Verified sub-meter Esri/Maxar aerial plate plus elevated GPHA Tower cityscape and Community 1 street documentary photography.',
+      '6 verified plates: sub-meter aerials of Community 1, Greenwich Meridian 0°00E & Tema Sports Stadium, plus elevated GPHA Tower cityscape, cultural calabash showcase, and street documentary photography.',
   },
   {
     number: 2,
@@ -136,7 +136,7 @@ export const COMMUNITIES_26: CommunityRecord[] = [
     ],
     photoIds: ['aerialC02'],
     photographyNote:
-      'Verified sub-meter Esri/Maxar aerial plate capturing Community 2 and the Tema West Municipal capital; dedicated open-licensed street photography is welcomed.',
+      '1 verified sub-meter Esri/Maxar aerial plate. High-priority local commissioning recommended for Italian Flats architecture, TWMA HQ, and BBC Junction street photography.',
   },
   {
     number: 3,
@@ -178,9 +178,9 @@ export const COMMUNITIES_26: CommunityRecord[] = [
       'Experiences some of the strongest continuous onshore Gulf of Guinea breezes in the Greater Tema area.',
       'Directly links the historic harbour coast with the Sakumono coastal wetland corridor.',
     ],
-    photoIds: ['aerialC03', 'portHorizon'],
+    photoIds: ['aerialC03', 'beachHorseriders', 'coastSeawall', 'portHorizon'],
     photographyNote:
-      'Verified sub-meter aerial plate of coastal Community 3 plus authentic Gulf of Guinea shoreline photography.',
+      '4 verified plates: sub-meter coastal aerial plus authentic Tema Atlantic beachfront horse-riders, granite sea defence, and canoe-to-Terminal 3 shoreline photography.',
   },
   {
     number: 4,
@@ -225,7 +225,7 @@ export const COMMUNITIES_26: CommunityRecord[] = [
     ],
     photoIds: ['aerialC04'],
     photographyNote:
-      'Verified sub-meter aerial plate illustrating Doxiadis wind-aligned blocks and Chemu SHS; additional street-level photography is welcomed.',
+      '1 verified sub-meter aerial plate illustrating Doxiadis wind-aligned blocks and Chemu SHS. High-priority local commissioning recommended for campus and Community 4 Night Market photography.',
   },
   {
     number: 5,
@@ -269,9 +269,9 @@ export const COMMUNITIES_26: CommunityRecord[] = [
       'TEMASCO (Tema Secondary School) was established in 1961 by President Kwame Nkrumah as part of the new city’s civic foundation.',
       'The Kaiser area reflects the historic American Kaiser Aluminum partnership that built the VALCO smelter.',
     ],
-    photoIds: ['aerialC05'],
+    photoIds: ['aerialC05', 'aerialTemascoCampus'],
     photographyNote:
-      'Verified sub-meter aerial plate capturing TEMASCO campus and historic Kaiser residential quarters; open-licensed ground photos are welcomed.',
+      '2 verified ultra-detail aerial plates capturing Community 5 and TEMASCO (est. 1961). High-priority local commissioning recommended for TEMASCO facades and Kaiser Bungalows.',
   },
   {
     number: 6,
@@ -315,7 +315,7 @@ export const COMMUNITIES_26: CommunityRecord[] = [
     ],
     photoIds: ['aerialC06'],
     photographyNote:
-      'Verified sub-meter aerial plate revealing the circular SOS-HGIC campus, athletics track, and leafy residential lanes; ground photography is welcomed.',
+      '1 verified sub-meter aerial plate revealing the circular SOS-HGIC campus, athletics track, and garden crescents. High-priority local commissioning recommended for architectural ground photography.',
   },
   {
     number: 7,
@@ -356,9 +356,9 @@ export const COMMUNITIES_26: CommunityRecord[] = [
     interestingFacts: [
       'Borders Tema Technical Institute, originally initiated with Japanese partnership in 1964 as a textile and technical training centre.',
     ],
-    photoIds: ['aerialC07'],
+    photoIds: ['aerialC07', 'community7Freight'],
     photographyNote:
-      'Verified sub-meter aerial plate over Community 7 and the Tema Technical Institute corridor; ground street photography is welcomed.',
+      '2 verified plates: sub-meter aerial plate plus high-resolution ground freight logistics photography along Community 7 industrial arterial. Medium-priority commissioning recommended for Tema Technical Institute.',
   },
   {
     number: 8,
@@ -400,7 +400,7 @@ export const COMMUNITIES_26: CommunityRecord[] = [
     ],
     photoIds: ['aerialC08'],
     photographyNote:
-      'Verified sub-meter aerial plate mapping Community 8 nested inner-ring residential courtyards; open-licensed street photography is welcomed.',
+      '1 verified sub-meter aerial plate mapping Community 8 nested inner-ring residential courtyards. High-priority local commissioning recommended for streetscapes and Community 8 Market.',
   },
   {
     number: 9,
@@ -444,9 +444,9 @@ export const COMMUNITIES_26: CommunityRecord[] = [
       'Tema General Hospital predates Ghana’s 1957 independence, opening in 1954 during early port works.',
       'Directly meets the multi-tier Tema Motorway Interchange connecting Accra, Ashaiman, and the eastern ECOWAS highway.',
     ],
-    photoIds: ['aerialC09', 'aerialMotorwayInterchange'],
+    photoIds: ['aerialC09', 'aerialTemaGeneralHospital', 'aerialMotorwayInterchange', 'community9RoastMural'],
     photographyNote:
-      'Verified sub-meter aerial plates covering Tema General Hospital, Community 9, and the adjacent N1 Motorway Stack Interchange.',
+      '4 verified plates: ultra-detail aerials of Community 9, Tema General Hospital (1954), and the N1 Motorway Stack Interchange, plus authentic underpass street-mural photography.',
   },
   {
     number: 10,
@@ -487,7 +487,7 @@ export const COMMUNITIES_26: CommunityRecord[] = [
     ],
     photoIds: ['aerialC10'],
     photographyNote:
-      'Verified sub-meter aerial plate showing Community 10 low-density avenues sloping toward the Sakumono wetland basin; street photography is welcomed.',
+      '1 verified sub-meter aerial plate showing Community 10 low-density avenues sloping toward the Sakumono wetland basin. High-priority local commissioning recommended for residential street photography.',
   },
   {
     number: 11,
@@ -532,9 +532,9 @@ export const COMMUNITIES_26: CommunityRecord[] = [
       'Tema Methodist Day Senior High School was established in October 1983 as the metropolis’s first mission second-cycle school.',
       'Its western edge affords direct panoramas into the protected Sakumono Ramsar bird sanctuary.',
     ],
-    photoIds: ['aerialC11', 'aerialSakumonoCity'],
+    photoIds: ['aerialC11', 'artisanColor', 'sakumonoRamsarPano', 'aerialSakumonoCity'],
     photographyNote:
-      'Verified sub-meter aerial plate of Community 11 numbered lanes plus 4K drone panorama spanning the Sakumono Ramsar edge.',
+      '4 verified plates: sub-meter aerial, William Amo residential craft portrait, 6.3K Ramsar reflection panorama, and 4K drone overview spanning the Sakumono edge.',
   },
   {
     number: 12,
@@ -576,7 +576,7 @@ export const COMMUNITIES_26: CommunityRecord[] = [
     ],
     photoIds: ['aerialC12'],
     photographyNote:
-      'Verified sub-meter aerial plate centred on Community 12 and its northwestern roundabout; dedicated architectural ground photography is welcomed.',
+      '1 verified sub-meter aerial plate centred on Community 12 and its northwestern roundabout. High-priority local commissioning recommended for clean architectural twilight photography.',
   },
   {
     number: 13,
@@ -619,9 +619,9 @@ export const COMMUNITIES_26: CommunityRecord[] = [
     interestingFacts: [
       'Directly adjoins the internationally protected Sakumono Lagoon Ramsar Site — a critical migratory waterbird sanctuary.',
     ],
-    photoIds: ['aerialC13', 'sakumonoOcean', 'sakumonoSavannah', 'aerialSakumonoLagoon'],
+    photoIds: ['aerialC13', 'sakumonoOcean', 'sakumonoSavannah', 'sakumonoRamsarWater', 'aerialSakumonoLagoon', 'historicArchive'],
     photographyNote:
-      'Verified sub-meter aerial plates paired with 4K coastal drone photography across Sakumono Estate, Ramsar Lagoon, and Atlantic shoreline.',
+      '6 verified plates: sub-meter aerials, two 4K coastal drone panoramas, serene Ramsar wetland waters, and the 1911 UK National Archives plate of Sacoom (Sakumono).',
   },
   {
     number: 14,
@@ -660,9 +660,9 @@ export const COMMUNITIES_26: CommunityRecord[] = [
     interestingFacts: [
       'Strategically bridges coastal Tema West with the inland Spintex–Lashibi residential belt.',
     ],
-    photoIds: ['aerialC14'],
+    photoIds: ['aerialC14', 'aerialTemaGolfClub'],
     photographyNote:
-      'Verified sub-meter aerial plate mapping Community 14 between Sakumono Estate and Klagon; open-licensed ground photography is welcomed.',
+      '2 verified sub-meter aerial plates covering Community 14 and the adjacent Tema Country Golf Club fairways. High-priority local commissioning recommended for streetscapes.',
   },
   {
     number: 15,
@@ -703,7 +703,7 @@ export const COMMUNITIES_26: CommunityRecord[] = [
     ],
     photoIds: ['aerialC15'],
     photographyNote:
-      'Verified sub-meter aerial plate of southwestern Community 15 near Greda Estates; street-level documentary photography is welcomed.',
+      '1 verified sub-meter aerial plate of southwestern Community 15 near Greda Estates. High-priority local commissioning recommended for street-level residential photography.',
   },
   {
     number: 16,
@@ -744,7 +744,7 @@ export const COMMUNITIES_26: CommunityRecord[] = [
     ],
     photoIds: ['aerialC16', 'aerialLashibi'],
     photographyNote:
-      'Verified sub-meter aerial plates covering Community 16 and the surrounding Lashibi commuter belt in Tema West.',
+      '2 verified sub-meter aerial plates covering Community 16 and the surrounding Lashibi commuter belt. High-priority local commissioning recommended for Lashibi street photography.',
   },
   {
     number: 17,
@@ -783,9 +783,9 @@ export const COMMUNITIES_26: CommunityRecord[] = [
     interestingFacts: [
       'Features growing retail infrastructure such as Amadia Shopping Centre serving western Tema residents.',
     ],
-    photoIds: ['aerialC17'],
+    photoIds: ['aerialC17', 'community17AmadiaClean'],
     photographyNote:
-      'Verified sub-meter aerial plate of Community 17 residential and retail fabric in Tema West; dedicated street photography is welcomed.',
+      '2 verified plates: sub-meter aerial plate paired with sunlit 4K architectural facade photography of Amadia Shopping Centre in Community 17.',
   },
   {
     number: 18,
@@ -827,7 +827,7 @@ export const COMMUNITIES_26: CommunityRecord[] = [
     ],
     photoIds: ['aerialC18'],
     photographyNote:
-      'Verified sub-meter aerial plate displaying Community 18 geometric terracotta estates bordering Spintex Road; ground photography is welcomed.',
+      '1 verified sub-meter aerial plate displaying Community 18 geometric terracotta estates bordering Spintex Road. High-priority local commissioning recommended for Community 18 Roundabout and modern estates.',
   },
   {
     number: 19,
@@ -868,7 +868,7 @@ export const COMMUNITIES_26: CommunityRecord[] = [
     ],
     photoIds: ['aerialC19'],
     photographyNote:
-      'Verified sub-meter aerial plate of Community 19 quiet suburban streets south of the N1 corridor; contemporary ground photography is welcomed.',
+      '1 verified sub-meter aerial plate of Community 19 suburban streets south of the N1 corridor. High-priority local commissioning recommended for contemporary architectural streetscapes.',
   },
   {
     number: 20,
@@ -910,7 +910,7 @@ export const COMMUNITIES_26: CommunityRecord[] = [
     ],
     photoIds: ['aerialC20'],
     photographyNote:
-      'Verified sub-meter aerial plate capturing Community 20 contemporary executive residential grid; dedicated street photography is welcomed.',
+      '1 verified sub-meter aerial plate capturing Community 20 contemporary executive residential grid. High-priority local commissioning recommended for modern architecture and avenues.',
   },
   {
     number: 21,
@@ -952,7 +952,7 @@ export const COMMUNITIES_26: CommunityRecord[] = [
     ],
     photoIds: ['aerialC21'],
     photographyNote:
-      'Verified sub-meter aerial plate of Community 21 north of the Accra-Tema Motorway; open-licensed ground photography is welcomed.',
+      '1 verified sub-meter aerial plate of Community 21 north of the Accra-Tema Motorway. High-priority local commissioning recommended for Afariwa corridor street documentation.',
   },
   {
     number: 22,
@@ -995,7 +995,7 @@ export const COMMUNITIES_26: CommunityRecord[] = [
     ],
     photoIds: ['aerialC22'],
     photographyNote:
-      'Verified sub-meter aerial plate over TDC-planned residential blocks in Community 22; dedicated architectural street photos are welcomed.',
+      '1 verified sub-meter aerial plate over TDC-planned residential blocks in Community 22. High-priority local commissioning recommended for estate architecture and Tema International School corridor.',
   },
   {
     number: 23,
@@ -1037,7 +1037,7 @@ export const COMMUNITIES_26: CommunityRecord[] = [
     ],
     photoIds: ['aerialC23'],
     photographyNote:
-      'Verified sub-meter aerial plate capturing northern residential expansion across Community 23; ground-level photography is welcomed.',
+      '1 verified sub-meter aerial plate capturing northern residential expansion across Community 23. High-priority local commissioning recommended for emerging Accra Plains streetscapes.',
   },
   {
     number: 24,
@@ -1079,7 +1079,7 @@ export const COMMUNITIES_26: CommunityRecord[] = [
     ],
     photoIds: ['aerialC24'],
     photographyNote:
-      'Verified sub-meter aerial plate showing TDC-serviced plots in Community 24 along the northern Motorway corridor; ground photography is welcomed.',
+      '1 verified sub-meter aerial plate showing TDC-serviced plots in Community 24 along the northern Motorway corridor. High-priority local commissioning recommended for modern residential photography.',
   },
   {
     number: 25,
@@ -1121,9 +1121,9 @@ export const COMMUNITIES_26: CommunityRecord[] = [
     interestingFacts: [
       'Marks the northeastern anchor of the original 25-community TDC vision along the Dawhenya–Prampram growth corridor.',
     ],
-    photoIds: ['aerialC25'],
+    photoIds: ['aerialC25', 'aerialCommunity25Estates'],
     photographyNote:
-      'Verified sub-meter aerial plate revealing Community 25 curved terracotta gated estates and broad eastern boulevards; ground photography is welcomed.',
+      '2 verified sub-meter aerial plates revealing Community 25 sweeping crescent terracotta gated estates and broad eastern boulevards. High-priority local commissioning recommended for Community 25 Mall and twilight drone footage.',
   },
   {
     number: 26,
@@ -1164,8 +1164,8 @@ export const COMMUNITIES_26: CommunityRecord[] = [
       'Home to TDC Ghana Ltd’s flagship multi-phase Kpone Affordable Housing Project.',
       'Symbolises how Tema’s numbered community model continues evolving more than 70 years after TDC’s 1952 founding.',
     ],
-    photoIds: ['aerialC26', 'aerialKpone'],
+    photoIds: ['aerialC26', 'kponePalms', 'kponeCoastDune', 'aerialKpone'],
     photographyNote:
-      'Verified sub-meter aerial plates documenting TDC Community 26 Kpone Affordable Housing frontier and the eastern Kpone coastal belt.',
+      '4 verified plates: sub-meter aerials of TDC Community 26 Kpone Affordable Housing frontier plus sunlit 8K-source CC0 coastal palm and dune photography along Kpone Beach.',
   },
 ];

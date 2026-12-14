@@ -91,7 +91,7 @@ export function Preloader({ onComplete }: PreloaderProps) {
         </div>
 
         <p className="mt-4 text-[10px] uppercase tracking-[0.34em] text-[#8F8C84]">
-          26 Communities · 10 Chapters · 60 Verified Plates
+          26 Communities · 10 Chapters · 77 Verified Plates
         </p>
       </div>
     </div>

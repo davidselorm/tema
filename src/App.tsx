@@ -6,6 +6,7 @@ import { Preloader } from './components/ui/Preloader';
 import { CinemaCursor } from './components/ui/CinemaCursor';
 import { NavigationHUD } from './components/ui/NavigationHUD';
 import { PhotoLightbox } from './components/ui/PhotoLightbox';
+import { AssetDatabaseModal } from './components/ui/AssetDatabaseModal';
 import { HeroSection } from './components/sections/HeroSection';
 import {
   AerialFlightInterlude,
@@ -34,6 +35,7 @@ export function App() {
     collection?: ArchivePhoto[];
   } | null>(null);
   const [selectedCommunityId, setSelectedCommunityId] = useState<string | null>(null);
+  const [assetDatabaseOpen, setAssetDatabaseOpen] = useState(false);
   const [mapFocusTarget, setMapFocusTarget] = useState<{
     lng: number;
     lat: number;
@@ -83,16 +85,16 @@ export function App() {
     [],
   );
 
-  // Pause Lenis cleanly when Full-Screen Community Monograph or Photo Lightbox is open
+  // Pause Lenis cleanly when Community Monograph, Asset Database, or Photo Lightbox is open
   useEffect(() => {
     const lenis = lenisRef.current;
     if (!lenis) return;
-    if (selectedCommunityId || lightboxState) {
+    if (selectedCommunityId || lightboxState || assetDatabaseOpen) {
       lenis.stop();
     } else {
       lenis.start();
     }
-  }, [selectedCommunityId, lightboxState]);
+  }, [selectedCommunityId, lightboxState, assetDatabaseOpen]);
 
   // Lenis Smooth Scroll + GSAP ScrollTrigger Chapter & Velocity Synchronization
   useEffect(() => {
@@ -310,16 +312,28 @@ export function App() {
           onOpenCommunityDossier={(id) => setSelectedCommunityId(id)}
         />
 
-        {/* COUNTER-SCROLLING PARALLAX PHOTOGRAPHIC EXHIBITION (All 60 Verified Tema Plates) */}
-        <PhotographicGallerySection onInspectPhoto={handleInspectPhoto} />
+        {/* COUNTER-SCROLLING PARALLAX PHOTOGRAPHIC EXHIBITION (All 77 Verified Tema Plates) */}
+        <PhotographicGallerySection
+          onInspectPhoto={handleInspectPhoto}
+          onOpenAssetDatabase={() => setAssetDatabaseOpen(true)}
+        />
 
         {/* KINETIC MARQUEE, GRAND FINALE & COLOPHON */}
         <FinaleBanner
           onBackToTop={() => scrollToSection('hero')}
           onExploreMap={() => scrollToSection('interactive-3d-map')}
         />
-        <AboutFooter onBackToTop={() => scrollToSection('hero')} />
+        <AboutFooter
+          onBackToTop={() => scrollToSection('hero')}
+          onOpenAssetDatabase={() => setAssetDatabaseOpen(true)}
+        />
       </main>
+
+      <AssetDatabaseModal
+        open={assetDatabaseOpen}
+        onClose={() => setAssetDatabaseOpen(false)}
+        onInspectPhoto={handleInspectPhoto}
+      />
 
       <PhotoLightbox
         photo={lightboxState?.photo ?? null}

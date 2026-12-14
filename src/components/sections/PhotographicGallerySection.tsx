@@ -13,6 +13,7 @@ gsap.registerPlugin(ScrollTrigger);
 
 interface PhotographicGallerySectionProps {
   onInspectPhoto: (photo: ArchivePhoto, collection?: ArchivePhoto[]) => void;
+  onOpenAssetDatabase: () => void;
 }
 
 const THEME_FILTERS: Array<{ label: string; value: 'ALL' | GalleryTheme }> = [
@@ -33,6 +34,7 @@ const THEME_FILTERS: Array<{ label: string; value: 'ALL' | GalleryTheme }> = [
  */
 export function PhotographicGallerySection({
   onInspectPhoto,
+  onOpenAssetDatabase,
 }: PhotographicGallerySectionProps) {
   const [filter, setFilter] = useState<'ALL' | GalleryTheme>('ALL');
   const [showCompleteArchive, setShowCompleteArchive] = useState(false);
@@ -49,7 +51,7 @@ export function PhotographicGallerySection({
 
   const visiblePhotos = useMemo(() => {
     if (filter === 'ALL') return basePhotos;
-    // When filtering a specific theme, pull from the entire 60-plate archive so Communities shows all 26!
+    // When filtering a specific theme, pull from the entire 77-plate archive so Communities shows all 26!
     return ALL_ARCHIVE_PHOTOS.filter((p) => p.theme === filter);
   }, [basePhotos, filter]);
 
@@ -154,18 +156,27 @@ export function PhotographicGallerySection({
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              setFilter('ALL');
-              setShowCompleteArchive((v) => !v);
-            }}
-            className="self-start border border-[#F3EFE6]/22 px-4 py-2.5 font-mono-spatial text-[10px] uppercase tracking-[0.24em] text-[#F3EFE6] transition-colors hover:border-[#C8A26A] hover:text-[#C8A26A] lg:self-end"
-          >
-            {showCompleteArchive
-              ? `Show Curated Exhibition (${EXHIBITION_PHOTO_IDS.length})`
-              : `Expand All ${ALL_ARCHIVE_PHOTOS.length} Plates (Incl. All 26 Aerials)`}
-          </button>
+          <div className="flex flex-wrap items-center gap-3 self-start lg:self-end">
+            <button
+              type="button"
+              onClick={onOpenAssetDatabase}
+              className="border border-[#C8A26A]/65 bg-[#C8A26A]/10 px-4 py-2.5 font-mono-spatial text-[10px] uppercase tracking-[0.24em] text-[#C8A26A] transition-colors hover:bg-[#C8A26A] hover:text-[#07080A]"
+            >
+              Asset Database & Commissioning
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setFilter('ALL');
+                setShowCompleteArchive((v) => !v);
+              }}
+              className="border border-[#F3EFE6]/22 px-4 py-2.5 font-mono-spatial text-[10px] uppercase tracking-[0.24em] text-[#F3EFE6] transition-colors hover:border-[#C8A26A] hover:text-[#C8A26A]"
+            >
+              {showCompleteArchive
+                ? `Show Curated Exhibition (${EXHIBITION_PHOTO_IDS.length})`
+                : `Expand All ${ALL_ARCHIVE_PHOTOS.length} Plates (Incl. All 26 Aerials)`}
+            </button>
+          </div>
         </div>
 
         {/* Category Filters */}
