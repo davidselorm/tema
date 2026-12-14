@@ -36,6 +36,13 @@ export function NavigationHUD({
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  useEffect(() => {
+    document.body.style.overflow = menuOpen ? 'hidden' : '';
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [menuOpen]);
+
   const handleGoRoute = (to: string) => {
     setMenuOpen(false);
     navigate(to);

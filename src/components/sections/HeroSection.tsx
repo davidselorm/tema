@@ -252,7 +252,7 @@ export function HeroSection({
               <span className="hidden text-[#A5ADB5] sm:inline">· 26 PLANNED COMMUNITIES</span>
             </div>
 
-            <h1 className="font-display mt-5 text-[clamp(3.1rem,9.6vw,9.4rem)] font-bold uppercase leading-[0.88] tracking-[-0.04em] text-[#F4F1E9] drop-shadow-[0_18px_48px_rgba(8,11,16,0.72)]">
+            <h1 className="font-display mt-5 text-[clamp(2.8rem,8.6vw,8.8rem)] font-bold uppercase leading-[0.89] tracking-[-0.04em] text-[#F4F1E9] drop-shadow-[0_18px_48px_rgba(8,11,16,0.72)]">
               <span className="block">GHANA BIG.</span>
               <span className="mt-1 block">
                 TEMA <span className="font-editorial font-normal italic tracking-[-0.01em] text-[#C7A66A]">BIGGER.</span>

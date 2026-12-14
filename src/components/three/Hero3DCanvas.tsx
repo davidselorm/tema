@@ -91,38 +91,36 @@ const FRAGMENT_SHADER = /* glsl */ `
     vec3 col1 = texture2D(uTex1, uv1).rgb;
     vec3 col2 = texture2D(uTex2, uv2).rgb;
 
-    // Act 1 -> Act 2: Angled optical shutter wipe across Atlantic Blue seam
-    float wipe1Edge = smoothstep(0.34, 0.56, uProgress);
+    // Act 1 -> Act 2: Angled optical shutter wipe across Atlantic Blue seam (0% edge bleed at rest)
+    float wipe1Edge = mix(-0.18, 1.18, smoothstep(0.34, 0.58, uProgress));
     float diag1 = vUv.x * 0.88 + vUv.y * 0.12;
     float mask1 = smoothstep(wipe1Edge - 0.14, wipe1Edge + 0.04, 1.0 - diag1);
-    float seam1 = exp(-pow((1.0 - diag1 - wipe1Edge) * 14.0, 2.0)) * smoothstep(0.34, 0.42, uProgress) * (1.0 - smoothstep(0.50, 0.58, uProgress));
+    float seam1 = exp(-pow((1.0 - diag1 - wipe1Edge) * 14.0, 2.0)) * smoothstep(0.34, 0.42, uProgress) * (1.0 - smoothstep(0.52, 0.58, uProgress));
 
     vec3 stage12 = mix(col0, col1, 1.0 - mask1);
-    stage12 += vec3(0.09, 0.38, 0.50) * seam1 * 0.35; // Subtle Atlantic Blue optical flare
+    stage12 += vec3(0.06, 0.24, 0.36) * seam1 * 0.32;
 
-    // Act 2 -> Act 3: Rising maritime horizon curtain into Port of Tema
-    float wipe2Edge = smoothstep(0.68, 0.88, uProgress);
+    // Act 2 -> Act 3: Rising maritime horizon curtain into Port of Tema (0% edge bleed at rest)
+    float wipe2Edge = mix(-0.16, 1.16, smoothstep(0.68, 0.90, uProgress));
     float mask2 = smoothstep(wipe2Edge - 0.12, wipe2Edge + 0.04, vUv.y);
-    float seam2 = exp(-pow((vUv.y - wipe2Edge) * 16.0, 2.0)) * smoothstep(0.68, 0.75, uProgress) * (1.0 - smoothstep(0.83, 0.90, uProgress));
+    float seam2 = exp(-pow((vUv.y - wipe2Edge) * 16.0, 2.0)) * smoothstep(0.68, 0.75, uProgress) * (1.0 - smoothstep(0.84, 0.90, uProgress));
 
     vec3 finalCol = mix(stage12, col2, 1.0 - mask2);
-    finalCol += vec3(0.78, 0.65, 0.42) * seam2 * 0.28; // Subtle Champagne Gold seam glint
+    finalCol += vec3(0.62, 0.48, 0.26) * seam2 * 0.24;
 
-    // Cinematic Midnight Black & Deep Ocean atmospheric grading + vignette
+    // Cinematic Midnight Black & Deep Ocean atmospheric grading + vignette (linear space)
     float dist = distance(vUv, vec2(0.5, 0.48));
-    float vig = smoothstep(0.95, 0.28, dist);
-    vec3 oceanTint = vec3(0.063, 0.165, 0.227); // #102A3A Deep Ocean
-    finalCol = mix(oceanTint * 0.42, finalCol, mix(0.68, 1.0, vig));
+    float vig = smoothstep(0.98, 0.28, dist);
+    vec3 oceanTint = vec3(0.008, 0.025, 0.045);
+    finalCol = mix(oceanTint, finalCol, mix(0.72, 1.0, vig));
 
-    // Top & bottom editorial readability fade (preserves open photographic center)
-    float bottomShade = smoothstep(0.0, 0.38, vUv.y);
-    float topShade = smoothstep(1.0, 0.72, vUv.y);
-    finalCol *= mix(0.42, 1.0, bottomShade) * mix(0.62, 1.0, topShade);
-
-    // Subtle film contrast boost
-    finalCol = pow(max(finalCol, 0.0), vec3(1.03));
+    // Top & bottom editorial readability fade (preserves crisp photographic center)
+    float bottomShade = smoothstep(0.0, 0.36, vUv.y);
+    float topShade = smoothstep(1.0, 0.74, vUv.y);
+    finalCol *= mix(0.28, 1.0, bottomShade) * mix(0.52, 1.0, topShade);
 
     gl_FragColor = vec4(finalCol, 1.0);
+    #include <colorspace_fragment>
   }
 `;
 
@@ -176,6 +174,8 @@ function HeroCinemaScene({
           return;
         }
         tex.colorSpace = THREE.SRGBColorSpace;
+        tex.wrapS = THREE.ClampToEdgeWrapping;
+        tex.wrapT = THREE.ClampToEdgeWrapping;
         tex.anisotropy = maxAniso;
         tex.minFilter = THREE.LinearMipmapLinearFilter;
         tex.magFilter = THREE.LinearFilter;

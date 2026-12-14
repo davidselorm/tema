@@ -55,15 +55,16 @@ const PLATE_FRAG = /* glsl */ `
   varying vec2 vUv;
   void main() {
     vec3 col = texture2D(uMap, vUv).rgb;
-    // Deep Ocean atmospheric dim for distant frames, razor crisp when in focal plane
-    vec3 deepOcean = vec3(0.063, 0.165, 0.227);
-    col = mix(col * 0.45 + deepOcean * 0.25, col, uFocus);
+    // Deep Ocean atmospheric dim for distant frames, photometrically crisp in focal plane
+    vec3 deepOcean = vec3(0.008, 0.028, 0.048);
+    col = mix(col * 0.38 + deepOcean * 0.35, col, uFocus);
     // Subtle hairline Champagne Gold border on focused plate
     float edgeX = min(vUv.x, 1.0 - vUv.x);
     float edgeY = min(vUv.y, 1.0 - vUv.y);
     float border = 1.0 - step(0.004, min(edgeX, edgeY));
-    col = mix(col, vec3(0.78, 0.65, 0.42), border * 0.55 * uFocus);
+    col = mix(col, vec3(0.58, 0.40, 0.16), border * 0.65 * uFocus);
     gl_FragColor = vec4(col, 1.0);
+    #include <colorspace_fragment>
   }
 `;
 
@@ -117,6 +118,8 @@ function CorridorPlate({
         return;
       }
       tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.ClampToEdgeWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
       tex.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy());
       tex.needsUpdate = true;
       loadedTex = tex;
