@@ -1,9 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import type { CinematicChapter } from '../../data/chapters10';
 import { MEDIA_ARCHIVE, type ArchivePhoto } from '../../data/mediaArchive';
 import { experienceState } from '../../state/experienceStore';
+
+const ThreePhotoCorridor = lazy(() =>
+  import('../three/ThreePhotoCorridor').then((m) => ({ default: m.ThreePhotoCorridor })),
+);
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -14,34 +18,34 @@ interface CinematicChapterSectionProps {
 
 const THEME_STYLES = {
   obsidian: {
-    bg: 'bg-[#07080A]',
-    text: 'text-[#F3EFE6]',
-    muted: 'text-[#8F8C84]',
-    body: 'text-[#F3EFE6]/76',
-    accent: 'text-[#C8A26A]',
-    border: 'border-[#F3EFE6]/12',
-    surface: 'bg-[#101114]',
-    quoteBorder: 'border-[#C8A26A]/55',
+    bg: 'bg-[#080B10]',
+    text: 'text-[#F4F1E9]',
+    muted: 'text-[#A5ADB5]',
+    body: 'text-[#F4F1E9]/78',
+    accent: 'text-[#C7A66A]',
+    border: 'border-[#F4F1E9]/12',
+    surface: 'bg-[#102A3A]/55',
+    quoteBorder: 'border-[#C7A66A]/65',
   },
   ivory: {
-    bg: 'bg-[#F2EDE3]',
-    text: 'text-[#10100F]',
-    muted: 'text-[#666158]',
-    body: 'text-[#10100F]/76',
-    accent: 'text-[#976F34]',
-    border: 'border-[#10100F]/14',
-    surface: 'bg-[#E7E0D3]',
-    quoteBorder: 'border-[#976F34]/60',
+    bg: 'bg-[#F4F1E9]',
+    text: 'text-[#080B10]',
+    muted: 'text-[#4E5963]',
+    body: 'text-[#080B10]/78',
+    accent: 'text-[#176080]',
+    border: 'border-[#080B10]/14',
+    surface: 'bg-[#E9E4D8]',
+    quoteBorder: 'border-[#176080]/60',
   },
   slate: {
-    bg: 'bg-[#0B1117]',
-    text: 'text-[#F2EFE8]',
-    muted: 'text-[#8A949E]',
-    body: 'text-[#F2EFE8]/76',
-    accent: 'text-[#C8A26A]',
-    border: 'border-[#F2EFE8]/12',
-    surface: 'bg-[#111922]',
-    quoteBorder: 'border-[#C8A26A]/55',
+    bg: 'bg-deep-ocean-surface',
+    text: 'text-[#F4F1E9]',
+    muted: 'text-[#A5ADB5]',
+    body: 'text-[#F4F1E9]/80',
+    accent: 'text-[#C7A66A]',
+    border: 'border-[#176080]/38',
+    surface: 'bg-[#102A3A]/80',
+    quoteBorder: 'border-[#C7A66A]/65',
   },
 };
 
@@ -53,7 +57,7 @@ function ChapterHeaderBand({
   theme: (typeof THEME_STYLES)['obsidian'];
 }) {
   return (
-    <div className="mx-auto max-w-[1440px] px-6 pb-14 pt-24 sm:px-12 sm:pb-20 sm:pt-32">
+    <div className="mx-auto max-w-[1480px] px-6 pb-14 pt-24 sm:px-12 sm:pb-20 sm:pt-32">
       <div className={`flex flex-wrap items-center justify-between gap-4 border-b pb-5 ${theme.border}`}>
         <span className={`font-mono-spatial text-[10px] uppercase tracking-[0.34em] ${theme.accent}`}>
           {chapter.eyebrow}
@@ -66,20 +70,20 @@ function ChapterHeaderBand({
       <div className="mt-10 grid gap-10 lg:grid-cols-12 lg:items-end">
         <div className="lg:col-span-7">
           <div className="flex items-baseline gap-4 sm:gap-6">
-            <span className={`font-display text-3xl font-semibold tracking-tight opacity-30 sm:text-5xl ${theme.text}`}>
+            <span className={`font-display text-3xl font-bold tracking-tight opacity-25 sm:text-5xl ${theme.text}`}>
               {chapter.number}
             </span>
-            <h2 className={`font-editorial text-[clamp(2.8rem,6.8vw,6.4rem)] font-light leading-[0.94] tracking-[-0.02em] ${theme.text}`}>
+            <h2 className={`font-display text-[clamp(2.4rem,6.2vw,5.6rem)] font-bold uppercase leading-[0.94] tracking-[-0.03em] ${theme.text}`}>
               {chapter.title}
             </h2>
           </div>
-          <p className={`font-editorial mt-5 text-2xl italic font-light leading-snug sm:text-3xl ${theme.muted}`}>
+          <p className={`font-editorial mt-5 text-2xl italic leading-snug sm:text-3xl ${theme.muted}`}>
             {chapter.subtitle}
           </p>
         </div>
 
         <div className="lg:col-span-5">
-          <p className={`text-base font-light leading-relaxed sm:text-lg ${theme.text}`}>
+          <p className={`text-base font-normal leading-relaxed sm:text-lg ${theme.text}`}>
             {chapter.lead}
           </p>
         </div>
@@ -209,7 +213,7 @@ function ShutterCurtainChapter({
         style={{ height: `${Math.max(220, photos.length * 88)}vh` }}
       >
         <div
-          className="sticky top-0 h-screen w-full cursor-pointer overflow-hidden bg-[#07080A]"
+          className="sticky top-0 h-screen w-full cursor-pointer overflow-hidden bg-[#080B10]"
           onClick={() => activePhoto && onInspectPhoto(activePhoto, photos)}
           data-cursor="VIEW"
         >
@@ -236,20 +240,20 @@ function ShutterCurtainChapter({
                 }
                 style={{ willChange: 'transform' }}
               />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07080A]/82 via-transparent to-[#07080A]/30" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#080B10]/82 via-transparent to-[#080B10]/30" />
             </div>
           ))}
 
           {/* Synchronized Minimal Editorial Caption Bar */}
           <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 mx-auto flex max-w-[1440px] flex-col justify-between gap-5 px-6 pb-10 sm:flex-row sm:items-end sm:px-12 sm:pb-14">
             <div key={activePhoto?.id} className="max-w-2xl">
-              <p className="font-mono-spatial text-[10px] uppercase tracking-[0.3em] text-[#C8A26A]">
+              <p className="font-mono-spatial text-[10px] uppercase tracking-[0.3em] text-[#C7A66A]">
                 PLATE {String(activeIndex + 1).padStart(2, '0')} / {String(photos.length).padStart(2, '0')} · {activePhoto?.locationLabel}
               </p>
-              <h3 className="font-editorial mt-2 text-2xl font-light leading-tight text-[#F3EFE6] drop-shadow-[0_4px_20px_rgba(0,0,0,0.7)] sm:text-4xl">
+              <h3 className="font-editorial mt-2 text-2xl font-light leading-tight text-[#F4F1E9] drop-shadow-[0_4px_20px_rgba(0,0,0,0.7)] sm:text-4xl">
                 {activeHeadline}
               </h3>
-              <p className="mt-2 max-w-xl text-xs leading-relaxed text-[#F3EFE6]/76 sm:text-sm">
+              <p className="mt-2 max-w-xl text-xs leading-relaxed text-[#F4F1E9]/76 sm:text-sm">
                 {activePhoto?.caption}
               </p>
             </div>
@@ -259,7 +263,7 @@ function ShutterCurtainChapter({
                 <span
                   key={p.id}
                   className={`block h-[2px] transition-all duration-300 ${
-                    idx === activeIndex ? 'w-10 bg-[#C8A26A]' : 'w-4 bg-[#F3EFE6]/30'
+                    idx === activeIndex ? 'w-10 bg-[#C7A66A]' : 'w-4 bg-[#F4F1E9]/30'
                   }`}
                 />
               ))}
@@ -518,7 +522,7 @@ function DepthStackChapter({
             style={{ zIndex: idx + 1 }}
           >
             <div
-              className="depth-stack-inner group relative h-full w-full cursor-pointer overflow-hidden border border-[#F3EFE6]/12 bg-[#07080A] shadow-[0_30px_90px_rgba(0,0,0,0.65)]"
+              className="depth-stack-inner group relative h-full w-full cursor-pointer overflow-hidden border border-[#F4F1E9]/12 bg-[#080B10] shadow-[0_30px_90px_rgba(0,0,0,0.65)]"
               onClick={() => onInspectPhoto(photo, photos)}
               style={{ willChange: 'transform, opacity' }}
               data-cursor="VIEW"
@@ -531,21 +535,21 @@ function DepthStackChapter({
                   photo.medium === 'aerial-plate' ? 'cinema-plate-aerial' : 'cinema-plate'
                 } h-full w-full object-cover group-hover:scale-[1.03]`}
               />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07080A]/85 via-transparent to-[#07080A]/20" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#080B10]/85 via-transparent to-[#080B10]/20" />
 
               <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-end sm:p-12">
                 <div className="max-w-2xl">
-                  <p className="font-mono-spatial text-[10px] uppercase tracking-[0.32em] text-[#C8A26A]">
+                  <p className="font-mono-spatial text-[10px] uppercase tracking-[0.32em] text-[#C7A66A]">
                     PLATE {String(idx + 1).padStart(2, '0')} / {String(photos.length).padStart(2, '0')} · {photo.locationLabel}
                   </p>
-                  <h3 className="font-editorial mt-2 text-3xl font-light text-[#F3EFE6] sm:text-5xl">
+                  <h3 className="font-editorial mt-2 text-3xl font-light text-[#F4F1E9] sm:text-5xl">
                     {chapter.frameHeadlines[idx] ?? photo.title}
                   </h3>
-                  <p className="mt-2 text-xs leading-relaxed text-[#F3EFE6]/78 sm:text-sm">
+                  <p className="mt-2 text-xs leading-relaxed text-[#F4F1E9]/78 sm:text-sm">
                     {photo.caption}
                   </p>
                 </div>
-                <span className="shrink-0 font-mono-spatial text-[10px] uppercase tracking-[0.22em] text-[#F3EFE6]/60">
+                <span className="shrink-0 font-mono-spatial text-[10px] uppercase tracking-[0.22em] text-[#F4F1E9]/60">
                   {photo.credit}
                 </span>
               </div>
@@ -912,6 +916,26 @@ export function CinematicChapterSection({
   const theme = THEME_STYLES[chapter.themeMode];
 
   switch (chapter.mechanic) {
+    case 'three-corridor':
+      return (
+        <section id={chapter.id} className={`relative w-full ${theme.bg} ${theme.text}`}>
+          <ChapterHeaderBand chapter={chapter} theme={theme} />
+          <Suspense
+            fallback={
+              <div className="flex h-[70vh] items-center justify-center bg-[#080B10] font-mono-spatial text-[10px] uppercase tracking-[0.3em] text-[#C7A66A]">
+                Initialising 3D Maritime Corridor...
+              </div>
+            }
+          >
+            <ThreePhotoCorridor
+              photos={photos}
+              headlines={chapter.frameHeadlines}
+              eyebrow={chapter.eyebrow}
+              onInspectPhoto={onInspectPhoto}
+            />
+          </Suspense>
+        </section>
+      );
     case 'shutter-curtain':
       return (
         <ShutterCurtainChapter

@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import { ArrowUpRight } from 'lucide-react';
 import { COMMUNITIES_26, type CommunityRecord } from '../../data/communities26';
 import {
   ASSOCIATED_SETTLEMENTS,
@@ -11,8 +13,10 @@ import type { MapVisualStyle } from '../../state/experienceStore';
 
 interface Interactive3DTemaMapProps {
   externalFocus?: { lng: number; lat: number; id: string } | null;
+  standalone?: boolean;
   onInspectPhoto: (photo: ArchivePhoto, collection?: ArchivePhoto[]) => void;
-  onOpenCommunityDossier: (communityId: string) => void;
+  onOpenCommunityPage: (communityId: string) => void;
+  onExpandFullExplorer?: () => void;
 }
 
 type SelectedEntity =
@@ -23,14 +27,25 @@ const INITIAL_VIEW = {
   lng: -0.008,
   lat: 5.662,
   zoom: 11.7,
-  pitch: 52,
+  pitch: 54,
   bearing: -10,
 };
 
+const GUIDED_PRESETS = [
+  { label: 'Full Metropolis', lng: -0.008, lat: 5.662, zoom: 11.7, pitch: 54, bearing: -10 },
+  { label: 'MPS Terminal 3', lng: 0.005, lat: 5.629, zoom: 15.2, pitch: 65, bearing: -32 },
+  { label: 'Prime Meridian C1', lng: 0.0, lat: 5.645, zoom: 15.6, pitch: 60, bearing: 10 },
+  { label: 'Tema Manhean', lng: 0.025, lat: 5.657, zoom: 15.0, pitch: 62, bearing: 26 },
+  { label: 'Motorway Stack', lng: -0.0138, lat: 5.6849, zoom: 14.9, pitch: 62, bearing: 36 },
+  { label: 'Sakumono Coast', lng: -0.042, lat: 5.623, zoom: 14.3, pitch: 62, bearing: -42 },
+];
+
 export function Interactive3DTemaMap({
   externalFocus,
+  standalone = false,
   onInspectPhoto,
-  onOpenCommunityDossier,
+  onOpenCommunityPage,
+  onExpandFullExplorer,
 }: Interactive3DTemaMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -40,7 +55,13 @@ export function Interactive3DTemaMap({
   const [show3DBuildings, setShow3DBuildings] = useState(true);
   const [showCorridors, setShowCorridors] = useState(true);
   const [showBoundaries, setShowBoundaries] = useState(true);
+  const [showMeridian, setShowMeridian] = useState(true);
   const [listTab, setListTab] = useState<'communities' | 'settlements'>('communities');
+  const [cameraTelemetry, setCameraTelemetry] = useState({
+    zoom: INITIAL_VIEW.zoom,
+    pitch: INITIAL_VIEW.pitch,
+    bearing: INITIAL_VIEW.bearing,
+  });
 
   const [selected, setSelected] = useState<SelectedEntity>({
     kind: 'settlement',
@@ -54,7 +75,7 @@ export function Interactive3DTemaMap({
         setSelected({ kind: 'community', data: comm });
         mapRef.current?.flyTo({
           center: [comm.lng, comm.lat],
-          zoom: 15.0,
+          zoom: 15.1,
           pitch: 60,
           bearing: -14,
           duration: 1300,
@@ -106,6 +127,14 @@ export function Interactive3DTemaMap({
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
     map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left');
 
+    map.on('moveend', () => {
+      setCameraTelemetry({
+        zoom: Number(map.getZoom().toFixed(1)),
+        pitch: Math.round(map.getPitch()),
+        bearing: Math.round(map.getBearing()),
+      });
+    });
+
     map.on('load', () => {
       const layers = [
         'communities-dot',
@@ -150,17 +179,18 @@ export function Interactive3DTemaMap({
       map.setLayoutProperty('osm-roads-minor', 'visibility', isSat ? 'none' : 'visible');
       map.setLayoutProperty('osm-roads-major', 'visibility', isSat ? 'none' : 'visible');
       map.setLayoutProperty('osm-buildings-3d', 'visibility', show3DBuildings ? 'visible' : 'none');
-      map.setPaintProperty('osm-buildings-3d', 'fill-extrusion-opacity', isSat ? 0.34 : 0.88);
+      map.setPaintProperty('osm-buildings-3d', 'fill-extrusion-opacity', isSat ? 0.38 : 0.9);
       map.setLayoutProperty('tema-corridors-core', 'visibility', showCorridors ? 'visible' : 'none');
       map.setLayoutProperty(
         'tema-municipal-boundaries',
         'visibility',
         showBoundaries ? 'visible' : 'none',
       );
+      map.setLayoutProperty('prime-meridian-line', 'visibility', showMeridian ? 'visible' : 'none');
     } catch {
       // ignore transient style load race
     }
-  }, [visualStyle, show3DBuildings, showCorridors, showBoundaries]);
+  }, [visualStyle, show3DBuildings, showCorridors, showBoundaries, showMeridian]);
 
   const activePhotos = selected.data.photoIds
     .map((id) => MEDIA_ARCHIVE[id])
@@ -169,156 +199,226 @@ export function Interactive3DTemaMap({
   return (
     <section
       id="interactive-3d-map"
-      className="relative w-full bg-[#0B1117] py-28 sm:py-36 hairline-t"
+      className={`bg-deep-ocean-surface relative w-full border-t border-[#176080]/35 text-[#F4F1E9] ${
+        standalone ? 'pb-20 pt-8 sm:pb-24 sm:pt-10' : 'py-24 sm:py-36'
+      }`}
     >
-      <div className="max-w-[1440px] mx-auto px-6 sm:px-12">
-        {/* Clean Editorial Map Header */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-12">
+      <div className="mx-auto max-w-[1520px] px-6 sm:px-12">
+        {/* Header & Layer Controls */}
+        <div className="mb-8 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
-            <p className="text-[11px] uppercase tracking-[0.3em] text-[#C8A26A] mb-4">
-              Interactive 3D Cartography
+            <p className="font-mono-spatial text-[10px] uppercase tracking-[0.34em] text-[#C7A66A]">
+              GEOGRAPHICALLY GROUNDED 3D CARTOGRAPHY · ESRI + OPENFREEMAP 3D
             </p>
-            <h2 className="font-editorial font-light text-[clamp(2.8rem,6vw,5.2rem)] leading-[0.95] text-[#F4F0E8]">
-              Explore <span className="italic text-[#C8A26A]">Tema</span> in 3D
+            <h2 className="font-display mt-3 text-[clamp(2.2rem,5.4vw,4.6rem)] font-bold uppercase leading-[0.95] tracking-[-0.03em] text-[#F4F1E9]">
+              Explore{' '}
+              <span className="font-editorial font-normal italic normal-case text-[#C7A66A]">
+                Tema
+              </span>{' '}
+              in 3D
             </h2>
-            <p className="text-sm sm:text-base text-[#8E8B84] mt-4 leading-[1.8]">
-              Orbit, tilt, and zoom across real satellite imagery and OpenStreetMap 3D buildings
-              covering all 26 planned communities, Tema Harbour, Tema Manhean, and the eastern
-              corridor.
+            <p className="mt-3 text-sm leading-relaxed text-[#A5ADB5]">
+              Orbit, pitch, and zoom across live satellite imagery and extruded 3D OpenStreetMap
+              buildings spanning all 26 communities, Tema Harbour, Tema Manhean, and the Greenwich
+              Prime Meridian.
             </p>
           </div>
 
-          {/* Understated Text-Only Layer Controls */}
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-[11px] uppercase tracking-[0.2em]">
+          <div className="flex flex-wrap items-center gap-2.5 font-mono-spatial text-[10px] uppercase tracking-[0.2em]">
             <button
               type="button"
               onClick={() =>
                 setVisualStyle((s) => (s === 'satellite' ? 'architectural' : 'satellite'))
               }
-              className="text-[#C8A26A] hover:text-[#F4F0E8] transition-colors cursor-pointer"
+              className="border border-[#C7A66A]/65 bg-[#C7A66A]/12 px-3 py-2 text-[#C7A66A] transition-colors hover:bg-[#C7A66A] hover:text-[#080B10]"
             >
-              {visualStyle === 'satellite' ? '3D Architectural' : 'Satellite Aerial'}
+              {visualStyle === 'satellite' ? 'Deep Ocean Vector' : 'Satellite Aerial'}
             </button>
             <button
               type="button"
               onClick={() => setShow3DBuildings((v) => !v)}
-              className={`transition-colors cursor-pointer ${
-                show3DBuildings ? 'text-[#F4F0E8]' : 'text-[#5E5C57]'
+              className={`border px-3 py-2 transition-colors ${
+                show3DBuildings
+                  ? 'border-[#176080] bg-[#102A3A] text-[#F4F1E9]'
+                  : 'border-[#F4F1E9]/14 text-[#A5ADB5]'
               }`}
             >
-              Buildings
+              3D Buildings
             </button>
             <button
               type="button"
               onClick={() => setShowCorridors((v) => !v)}
-              className={`transition-colors cursor-pointer ${
-                showCorridors ? 'text-[#F4F0E8]' : 'text-[#5E5C57]'
+              className={`border px-3 py-2 transition-colors ${
+                showCorridors
+                  ? 'border-[#176080] bg-[#102A3A] text-[#F4F1E9]'
+                  : 'border-[#F4F1E9]/14 text-[#A5ADB5]'
               }`}
             >
-              Roads & Rail
+              Rail & Roads
             </button>
             <button
               type="button"
               onClick={() => setShowBoundaries((v) => !v)}
-              className={`transition-colors cursor-pointer ${
-                showBoundaries ? 'text-[#F4F0E8]' : 'text-[#5E5C57]'
+              className={`border px-3 py-2 transition-colors ${
+                showBoundaries
+                  ? 'border-[#176080] bg-[#102A3A] text-[#F4F1E9]'
+                  : 'border-[#F4F1E9]/14 text-[#A5ADB5]'
               }`}
             >
               Boundaries
             </button>
             <button
               type="button"
+              onClick={() => setShowMeridian((v) => !v)}
+              className={`border px-3 py-2 transition-colors ${
+                showMeridian
+                  ? 'border-[#C7A66A]/60 bg-[#102A3A] text-[#C7A66A]'
+                  : 'border-[#F4F1E9]/14 text-[#A5ADB5]'
+              }`}
+            >
+              00°00′E
+            </button>
+            {!standalone && onExpandFullExplorer && (
+              <button
+                type="button"
+                onClick={onExpandFullExplorer}
+                className="inline-flex items-center gap-1.5 border border-[#F4F1E9]/25 px-3 py-2 text-[#F4F1E9] transition-colors hover:border-[#C7A66A] hover:text-[#C7A66A]"
+              >
+                <span>Fullscreen</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Guided 3D Camera Flight Presets */}
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-4 border-y border-[#F4F1E9]/12 py-3.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="mr-2 font-mono-spatial text-[9px] uppercase tracking-[0.26em] text-[#C7A66A]">
+              3D Flights:
+            </span>
+            {GUIDED_PRESETS.map((preset) => (
+              <button
+                key={preset.label}
+                type="button"
+                onClick={() =>
+                  mapRef.current?.flyTo({
+                    center: [preset.lng, preset.lat],
+                    zoom: preset.zoom,
+                    pitch: preset.pitch,
+                    bearing: preset.bearing,
+                    duration: 1400,
+                  })
+                }
+                className="border border-[#F4F1E9]/14 bg-[#080B10]/55 px-3 py-1 font-display text-[10px] font-medium uppercase tracking-[0.16em] text-[#F4F1E9]/85 transition-colors hover:border-[#C7A66A] hover:text-[#C7A66A]"
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-4 font-mono-spatial text-[10px] uppercase tracking-[0.2em] text-[#A5ADB5]">
+            <span>Z {cameraTelemetry.zoom}</span>
+            <span>P {cameraTelemetry.pitch}°</span>
+            <span>B {cameraTelemetry.bearing}°</span>
+            <button
+              type="button"
               onClick={() => {
                 const m = mapRef.current;
                 if (m) m.easeTo({ bearing: m.getBearing() + 45, duration: 700 });
               }}
-              className="text-[#8E8B84] hover:text-[#F4F0E8] transition-colors cursor-pointer"
+              className="text-[#C7A66A] hover:text-[#F4F1E9]"
             >
-              Rotate
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                mapRef.current?.flyTo({
-                  center: [INITIAL_VIEW.lng, INITIAL_VIEW.lat],
-                  zoom: INITIAL_VIEW.zoom,
-                  pitch: INITIAL_VIEW.pitch,
-                  bearing: INITIAL_VIEW.bearing,
-                  duration: 1100,
-                })
-              }
-              className="text-[#8E8B84] hover:text-[#F4F0E8] transition-colors cursor-pointer"
-            >
-              Reset
+              Orbit +45°
             </button>
           </div>
         </div>
 
-        {/* Main Clean Map Canvas + Editorial Side Sheet */}
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-8 items-stretch">
-          <div className="xl:col-span-8 relative min-h-[480px] sm:min-h-[620px] bg-[#111113] hairline-all overflow-hidden">
+        {/* Main 3D Map Viewport + Editorial Side Dossier */}
+        <div className="grid grid-cols-1 items-stretch gap-7 xl:grid-cols-12">
+          <div
+            className={`relative overflow-hidden border border-[#176080]/45 bg-[#080B10] xl:col-span-8 ${
+              standalone ? 'min-h-[540px] sm:min-h-[680px]' : 'min-h-[480px] sm:min-h-[620px]'
+            }`}
+          >
             {mapError ? (
-              <div className="w-full h-full flex items-center justify-center p-10 text-sm text-[#8E8B84] text-center">
-                WebGL 3D mapping is unavailable on this browser. Explore every community in the
-                26-Community Monograph Index above.
+              <div className="flex h-full flex-col items-center justify-center p-10 text-center">
+                {activePhotos[0] && (
+                  <img
+                    src={activePhotos[0].src}
+                    alt={activePhotos[0].alt}
+                    className="mb-6 max-h-72 w-full object-cover opacity-80"
+                  />
+                )}
+                <p className="text-sm text-[#A5ADB5]">
+                  WebGL 3D mapping is unavailable on this device. Use the jump bar below or explore
+                  all 26 dedicated community pages directly.
+                </p>
               </div>
             ) : (
-              <div ref={containerRef} className="w-full h-full min-h-[480px] sm:min-h-[620px]" />
+              <div
+                ref={containerRef}
+                className={`h-full w-full ${
+                  standalone ? 'min-h-[540px] sm:min-h-[680px]' : 'min-h-[480px] sm:min-h-[620px]'
+                }`}
+              />
             )}
           </div>
 
-          {/* Quiet Obsidian Location Panel */}
-          <aside className="xl:col-span-4 bg-[#111113] hairline-all flex flex-col justify-between overflow-hidden">
+          {/* Sleek Midnight Black Location Panel */}
+          <aside className="flex flex-col justify-between overflow-hidden border border-[#F4F1E9]/14 bg-[#080B10] xl:col-span-4">
             <div>
               {activePhotos[0] && (
                 <button
                   type="button"
                   onClick={() => onInspectPhoto(activePhotos[0], activePhotos)}
-                  className="block w-full aspect-[16/10] overflow-hidden bg-[#141416] cursor-zoom-in"
+                  className="block aspect-[16/10] w-full cursor-zoom-in overflow-hidden bg-[#102A3A]"
                   data-cursor="VIEW"
                   aria-label={`Inspect ${activePhotos[0].title}`}
                 >
                   <img
                     src={activePhotos[0].src}
                     alt={activePhotos[0].alt}
-                    className="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
+                    className="h-full w-full object-cover transition-transform duration-700 hover:scale-105"
                   />
                 </button>
               )}
 
-              <div className="p-7 sm:p-8 space-y-4">
-                <p className="text-[10px] uppercase tracking-[0.24em] text-[#C8A26A]">
+              <div className="space-y-4 p-7 sm:p-8">
+                <p className="font-mono-spatial text-[10px] uppercase tracking-[0.24em] text-[#C7A66A]">
                   {selected.data.municipality}
                 </p>
 
-                <h3 className="font-editorial text-3xl sm:text-4xl font-light text-[#F4F0E8] leading-[1.05]">
+                <h3 className="font-editorial text-3xl leading-[1.06] text-[#F4F1E9] sm:text-4xl">
                   {selected.data.name}
                 </h3>
 
-                <p className="text-[11px] tracking-[0.16em] text-[#5E5C57]">
+                <p className="font-mono-spatial text-[11px] tracking-[0.16em] text-[#A5ADB5]">
                   {selected.data.dms}
                 </p>
 
                 {selected.kind === 'community' ? (
                   <>
-                    <p className="text-sm text-[#F4F0E8]/82 leading-[1.8] pt-2">
+                    <p className="pt-1 text-sm leading-[1.8] text-[#F4F1E9]/82">
                       {selected.data.geographicalDescription}
                     </p>
-                    <p className="text-xs text-[#8E8B84] italic leading-relaxed">
+                    <p className="text-xs italic leading-relaxed text-[#A5ADB5]">
                       {selected.data.municipalityNote}
                     </p>
-                    <div className="pt-4 hairline-t space-y-1.5 text-xs text-[#8E8B84]">
+                    <div className="space-y-1.5 border-t border-[#F4F1E9]/12 pt-4 text-xs text-[#A5ADB5]">
                       {selected.data.landmarks.slice(0, 3).map((l) => (
-                        <div key={l}>— {l}</div>
+                        <div key={l} className="border-l border-[#176080] pl-2.5">
+                          {l}
+                        </div>
                       ))}
                     </div>
                   </>
                 ) : (
                   <>
-                    <p className="text-sm text-[#F4F0E8]/82 leading-[1.8] pt-2">
+                    <p className="pt-1 text-sm leading-[1.8] text-[#F4F1E9]/82">
                       {selected.data.description}
                     </p>
-                    <p className="text-xs text-[#8E8B84] italic leading-relaxed">
+                    <p className="text-xs italic leading-relaxed text-[#A5ADB5]">
                       {selected.data.distinctionNote}
                     </p>
                   </>
@@ -331,13 +431,13 @@ export function Interactive3DTemaMap({
                         key={p.id}
                         type="button"
                         onClick={() => onInspectPhoto(p, activePhotos)}
-                        className="aspect-[16/10] overflow-hidden bg-[#141416] cursor-zoom-in"
+                        className="aspect-[16/10] cursor-zoom-in overflow-hidden bg-[#102A3A]"
                         data-cursor="VIEW"
                       >
                         <img
                           src={p.src}
                           alt={p.alt}
-                          className="w-full h-full object-cover opacity-80 hover:opacity-100 transition-opacity"
+                          className="h-full w-full object-cover opacity-80 transition-opacity hover:opacity-100"
                         />
                       </button>
                     ))}
@@ -347,29 +447,30 @@ export function Interactive3DTemaMap({
             </div>
 
             {selected.kind === 'community' && (
-              <div className="px-7 sm:px-8 py-5 hairline-t">
+              <div className="border-t border-[#F4F1E9]/12 px-7 py-5 sm:px-8">
                 <button
                   type="button"
-                  onClick={() => onOpenCommunityDossier(selected.data.id)}
-                  className="text-[11px] uppercase tracking-[0.24em] text-[#C8A26A] hover:text-[#F4F0E8] transition-colors cursor-pointer"
+                  onClick={() => onOpenCommunityPage(selected.data.id)}
+                  className="inline-flex items-center gap-2 font-display text-[11px] font-semibold uppercase tracking-[0.22em] text-[#C7A66A] transition-colors hover:text-[#F4F1E9]"
                 >
-                  Open Full Community Monograph →
+                  <span>Open Full Community Page</span>
+                  <span>→</span>
                 </button>
               </div>
             )}
           </aside>
         </div>
 
-        {/* Clean Minimal Jump Strip Below Map */}
-        <div className="mt-8 pt-6 hairline-t flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-          <div className="flex items-center gap-6 shrink-0">
+        {/* Clean Jump Strip Below Map */}
+        <div className="mt-8 flex flex-col justify-between gap-6 border-t border-[#F4F1E9]/12 pt-6 sm:flex-row sm:items-center">
+          <div className="flex shrink-0 items-center gap-6">
             <button
               type="button"
               onClick={() => setListTab('communities')}
-              className={`pb-1 text-[11px] uppercase tracking-[0.2em] border-b transition-colors cursor-pointer ${
+              className={`border-b pb-1 font-display text-[11px] font-medium uppercase tracking-[0.2em] transition-colors ${
                 listTab === 'communities'
-                  ? 'text-[#F4F0E8] border-[#C8A26A]'
-                  : 'text-[#5E5C57] border-transparent hover:text-[#F4F0E8]'
+                  ? 'border-[#C7A66A] text-[#F4F1E9]'
+                  : 'border-transparent text-[#A5ADB5] hover:text-[#F4F1E9]'
               }`}
             >
               26 Communities
@@ -377,10 +478,10 @@ export function Interactive3DTemaMap({
             <button
               type="button"
               onClick={() => setListTab('settlements')}
-              className={`pb-1 text-[11px] uppercase tracking-[0.2em] border-b transition-colors cursor-pointer ${
+              className={`border-b pb-1 font-display text-[11px] font-medium uppercase tracking-[0.2em] transition-colors ${
                 listTab === 'settlements'
-                  ? 'text-[#F4F0E8] border-[#C8A26A]'
-                  : 'text-[#5E5C57] border-transparent hover:text-[#F4F0E8]'
+                  ? 'border-[#C7A66A] text-[#F4F1E9]'
+                  : 'border-transparent text-[#A5ADB5] hover:text-[#F4F1E9]'
               }`}
             >
               Landmarks & Wider Tema
@@ -394,10 +495,10 @@ export function Interactive3DTemaMap({
                     key={c.id}
                     type="button"
                     onClick={() => selectById(c.id)}
-                    className={`font-editorial text-base transition-colors cursor-pointer ${
+                    className={`font-display text-sm transition-colors ${
                       selected.data.id === c.id
-                        ? 'text-[#C8A26A] italic underline underline-offset-4'
-                        : 'text-[#8E8B84] hover:text-[#F4F0E8]'
+                        ? 'font-bold text-[#C7A66A] underline underline-offset-4'
+                        : 'text-[#A5ADB5] hover:text-[#F4F1E9]'
                     }`}
                   >
                     {String(c.number).padStart(2, '0')}
@@ -408,10 +509,10 @@ export function Interactive3DTemaMap({
                     key={s.id}
                     type="button"
                     onClick={() => selectById(s.id)}
-                    className={`text-xs transition-colors cursor-pointer ${
+                    className={`font-display text-xs transition-colors ${
                       selected.data.id === s.id
-                        ? 'text-[#C8A26A] underline underline-offset-4'
-                        : 'text-[#8E8B84] hover:text-[#F4F0E8]'
+                        ? 'font-semibold text-[#C7A66A] underline underline-offset-4'
+                        : 'text-[#A5ADB5] hover:text-[#F4F1E9]'
                     }`}
                   >
                     {s.shortName}

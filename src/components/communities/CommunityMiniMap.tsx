@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
 import { buildTemaMapStyle } from '../../lib/temaMapStyle';
 import type { MapVisualStyle } from '../../state/experienceStore';
 
@@ -31,8 +32,8 @@ export function CommunityMiniMap({ lat, lng, name }: CommunityMiniMapProps) {
           showLabels: true,
         }),
         center: [lng, lat],
-        zoom: 15.2,
-        pitch: 58,
+        zoom: 15.3,
+        pitch: 60,
         bearing: -14,
         maxPitch: 74,
         attributionControl: false,
@@ -57,10 +58,10 @@ export function CommunityMiniMap({ lat, lng, name }: CommunityMiniMapProps) {
     if (!map) return;
     map.flyTo({
       center: [lng, lat],
-      zoom: 15.2,
-      pitch: 58,
+      zoom: 15.3,
+      pitch: 60,
       bearing: -14,
-      duration: 1200,
+      duration: 1100,
       essential: true,
     });
   }, [lat, lng]);
@@ -75,7 +76,7 @@ export function CommunityMiniMap({ lat, lng, name }: CommunityMiniMapProps) {
       map.setLayoutProperty('arch-parks', 'visibility', isSat ? 'none' : 'visible');
       map.setLayoutProperty('osm-roads-minor', 'visibility', isSat ? 'none' : 'visible');
       map.setLayoutProperty('osm-roads-major', 'visibility', isSat ? 'none' : 'visible');
-      map.setPaintProperty('osm-buildings-3d', 'fill-extrusion-opacity', isSat ? 0.34 : 0.88);
+      map.setPaintProperty('osm-buildings-3d', 'fill-extrusion-opacity', isSat ? 0.38 : 0.9);
     } catch {
       // ignore transient style load race
     }
@@ -83,36 +84,36 @@ export function CommunityMiniMap({ lat, lng, name }: CommunityMiniMapProps) {
 
   if (failed) {
     return (
-      <div className="w-full h-72 bg-[#141416] hairline-all flex items-center justify-center text-xs text-[#8E8B84]">
-        Interactive 3D aerial view is unavailable on this device · {name}
+      <div className="flex h-80 w-full items-center justify-center border border-[#176080]/40 bg-[#080B10] text-xs text-[#A5ADB5]">
+        Interactive 3D aerial view is unavailable on this browser · {name}
       </div>
     );
   }
 
   return (
-    <div className="relative w-full h-80 sm:h-96 overflow-hidden bg-[#0A0A0B] hairline-all">
-      <div ref={containerRef} className="w-full h-full" />
+    <div className="relative h-80 w-full overflow-hidden border border-[#176080]/45 bg-[#080B10] sm:h-[420px]">
+      <div ref={containerRef} className="h-full w-full" />
 
-      <div className="absolute top-4 right-4 z-10 flex items-center gap-4 px-4 py-2 bg-[#0A0A0B]/82 backdrop-blur-md hairline-all">
+      <div className="absolute right-4 top-4 z-10 flex items-center gap-4 border border-[#176080]/55 bg-[#080B10]/85 px-4 py-2 backdrop-blur-md">
         <button
           type="button"
           onClick={() =>
             setStyleMode((m) => (m === 'satellite' ? 'architectural' : 'satellite'))
           }
-          className="text-[10px] uppercase tracking-[0.2em] text-[#F4F0E8] hover:text-[#C8A26A] transition-colors cursor-pointer"
+          className="font-mono-spatial text-[10px] uppercase tracking-[0.2em] text-[#C7A66A] transition-colors hover:text-[#F4F1E9]"
         >
-          {styleMode === 'satellite' ? '3D Architectural' : 'Satellite Aerial'}
+          {styleMode === 'satellite' ? 'Deep Ocean Vector' : 'Satellite Aerial'}
         </button>
-        <span className="w-px h-3 bg-[#F4F0E8]/20" />
+        <span className="h-3 w-px bg-[#F4F1E9]/20" />
         <button
           type="button"
           onClick={() => {
             const m = mapRef.current;
             if (m) m.easeTo({ bearing: m.getBearing() + 45, duration: 700 });
           }}
-          className="text-[10px] uppercase tracking-[0.2em] text-[#8E8B84] hover:text-[#F4F0E8] transition-colors cursor-pointer"
+          className="font-mono-spatial text-[10px] uppercase tracking-[0.2em] text-[#A5ADB5] transition-colors hover:text-[#F4F1E9]"
         >
-          Rotate
+          Orbit +45°
         </button>
       </div>
     </div>

@@ -10,7 +10,7 @@ import {
 
 export interface TemaStyleOptions {
   visualStyle: MapVisualStyle;
-  /** Pure cinema mode hides noisy markers/lines for uninterrupted aerial film flights */
+  /** Pure cinema mode hides dense pin clutter during uninterrupted aerial film flights */
   pureCinema?: boolean;
   show3DBuildings?: boolean;
   showCorridors?: boolean;
@@ -20,10 +20,11 @@ export interface TemaStyleOptions {
 }
 
 /**
- * Refined Quiet-Luxury Cinema MapLibre GL Style:
- * - Real Esri World Imagery aerial photography graded softly with warm obsidian contrast
- * - Subtle architectural limestone/graphite 3D OSM building extrusions (zero neon cyan!)
- * - Warm gold (#C8A26A) & warm ivory (#F4F0E8) minimal cartographic hairlines when enabled
+ * v6 Midnight Black · Deep Ocean · Atlantic Blue · Champagne Gold MapLibre GL Style:
+ * - Real Esri / Maxar World Imagery aerial photography graded with deep maritime poise
+ * - Deep Ocean (#102A3A) & Atlantic Blue (#176080) architectural vector mode
+ * - Real OpenStreetMap 3D building extrusions transitioning from Deep Ocean slate to Champagne Gold (#C7A66A)
+ * - Crisp Warm Ivory (#F4F1E9) & Champagne Gold (#C7A66A) geographic corridors & Prime Meridian 00°00′E
  */
 export function buildTemaMapStyle(opts: TemaStyleOptions): StyleSpecification {
   const {
@@ -40,10 +41,10 @@ export function buildTemaMapStyle(opts: TemaStyleOptions): StyleSpecification {
 
   const layers: StyleSpecification['layers'] = [
     {
-      id: 'bg-obsidian',
+      id: 'bg-midnight',
       type: 'background',
       paint: {
-        'background-color': '#07080A',
+        'background-color': '#080B10',
       },
     },
     // Real high-resolution aerial satellite photography of Tema, Ghana
@@ -53,13 +54,13 @@ export function buildTemaMapStyle(opts: TemaStyleOptions): StyleSpecification {
       source: 'esri-satellite',
       paint: {
         'raster-opacity': isSatellite ? 1.0 : 0.0,
-        'raster-saturation': -0.06,
+        'raster-saturation': -0.04,
         'raster-contrast': 0.14,
         'raster-brightness-max': 0.94,
         'raster-brightness-min': 0.02,
       },
     },
-    // Architectural monochrome dark earth + ocean water polygons
+    // Deep Ocean architectural vector ocean & lagoon polygons
     {
       id: 'arch-water',
       type: 'fill',
@@ -67,7 +68,7 @@ export function buildTemaMapStyle(opts: TemaStyleOptions): StyleSpecification {
       'source-layer': 'water',
       layout: { visibility: isSatellite ? 'none' : 'visible' },
       paint: {
-        'fill-color': '#0F1317',
+        'fill-color': '#102A3A',
       },
     },
     {
@@ -77,11 +78,11 @@ export function buildTemaMapStyle(opts: TemaStyleOptions): StyleSpecification {
       'source-layer': 'park',
       layout: { visibility: isSatellite ? 'none' : 'visible' },
       paint: {
-        'fill-color': '#141715',
-        'fill-opacity': 0.85,
+        'fill-color': '#0D1E27',
+        'fill-opacity': 0.9,
       },
     },
-    // Architectural road hierarchy (only visible in architectural vector mode — satellite stays untouched & pure!)
+    // Architectural road hierarchy (Deep Ocean + Atlantic Blue vector mode)
     {
       id: 'osm-roads-minor',
       type: 'line',
@@ -91,9 +92,9 @@ export function buildTemaMapStyle(opts: TemaStyleOptions): StyleSpecification {
       layout: { visibility: isSatellite ? 'none' : 'visible' },
       filter: ['in', ['get', 'class'], ['literal', ['minor', 'service', 'tertiary']]],
       paint: {
-        'line-color': '#2B2A28',
-        'line-width': ['interpolate', ['linear'], ['zoom'], 12, 0.5, 16, 1.3],
-        'line-opacity': 0.75,
+        'line-color': '#1C394A',
+        'line-width': ['interpolate', ['linear'], ['zoom'], 12, 0.5, 16, 1.4],
+        'line-opacity': 0.78,
       },
     },
     {
@@ -105,18 +106,18 @@ export function buildTemaMapStyle(opts: TemaStyleOptions): StyleSpecification {
       layout: { visibility: isSatellite ? 'none' : 'visible' },
       filter: ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary', 'secondary']]],
       paint: {
-        'line-color': '#6E665A',
-        'line-width': ['interpolate', ['linear'], ['zoom'], 10.5, 0.9, 15, 2.4],
-        'line-opacity': 0.85,
+        'line-color': '#176080',
+        'line-width': ['interpolate', ['linear'], ['zoom'], 10.5, 1.1, 15, 2.8],
+        'line-opacity': 0.9,
       },
     },
-    // Subtle real OpenStreetMap 3D building extrusions in warm architectural stone/graphite
+    // Real OpenStreetMap 3D building extrusions (Deep Ocean slate -> Atlantic Blue -> Champagne Gold)
     {
       id: 'osm-buildings-3d',
       type: 'fill-extrusion',
       source: 'openmaptiles',
       'source-layer': 'building',
-      minzoom: 13.4,
+      minzoom: 13.3,
       layout: {
         visibility: show3DBuildings ? 'visible' : 'none',
       },
@@ -126,27 +127,27 @@ export function buildTemaMapStyle(opts: TemaStyleOptions): StyleSpecification {
           ['linear'],
           ['coalesce', ['get', 'render_height'], 8],
           0,
-          isSatellite ? '#1C1B19' : '#1E1D1B',
-          15,
-          isSatellite ? '#302D28' : '#35312B',
-          40,
-          '#C8A26A',
+          isSatellite ? '#102A3A' : '#132635',
+          14,
+          isSatellite ? '#176080' : '#1E4C66',
+          38,
+          '#C7A66A',
         ],
         'fill-extrusion-height': [
           'interpolate',
           ['linear'],
           ['zoom'],
-          13.4,
+          13.3,
           0,
           14.2,
           ['coalesce', ['get', 'render_height'], 8],
         ],
         'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
-        'fill-extrusion-opacity': isSatellite ? 0.34 : 0.88,
+        'fill-extrusion-opacity': isSatellite ? 0.38 : 0.9,
         'fill-extrusion-vertical-gradient': true,
       },
     },
-    // Municipal Administrative Distinction Hairlines
+    // Municipal Administrative Distinction Hairlines (TMA / TWMA / KKMA)
     {
       id: 'tema-municipal-boundaries',
       type: 'line',
@@ -155,13 +156,13 @@ export function buildTemaMapStyle(opts: TemaStyleOptions): StyleSpecification {
         visibility: showBoundaries ? 'visible' : 'none',
       },
       paint: {
-        'line-color': '#F4F0E8',
-        'line-width': 1,
-        'line-dasharray': [5, 5],
-        'line-opacity': 0.42,
+        'line-color': '#F4F1E9',
+        'line-width': 1.15,
+        'line-dasharray': [5, 4],
+        'line-opacity': 0.55,
       },
     },
-    // Major Tema Infrastructure Corridors (restrained ivory & warm gold hairlines)
+    // Major Tema Infrastructure Corridors (Champagne Gold Motorway, Warm Ivory Rail, Atlantic Blue Arteries)
     {
       id: 'tema-corridors-core',
       type: 'line',
@@ -176,16 +177,16 @@ export function buildTemaMapStyle(opts: TemaStyleOptions): StyleSpecification {
           'match',
           ['get', 'kind'],
           'motorway',
-          '#C8A26A',
+          '#C7A66A',
           'rail',
-          '#F4F0E8',
-          '#B5ACA0',
+          '#F4F1E9',
+          '#176080',
         ],
-        'line-width': ['interpolate', ['linear'], ['zoom'], 10.5, 1.2, 15, 2.2],
-        'line-opacity': 0.72,
+        'line-width': ['interpolate', ['linear'], ['zoom'], 10.5, 1.4, 15, 2.8],
+        'line-opacity': 0.82,
       },
     },
-    // Whisper-thin Greenwich Prime Meridian (0°00′00″E) architectural hairline
+    // Greenwich Prime Meridian (0°00′00″E) Champagne Gold architectural hairline
     {
       id: 'prime-meridian-line',
       type: 'line',
@@ -194,13 +195,13 @@ export function buildTemaMapStyle(opts: TemaStyleOptions): StyleSpecification {
         visibility: showMeridian ? 'visible' : 'none',
       },
       paint: {
-        'line-color': '#C8A26A',
-        'line-width': 1.1,
-        'line-dasharray': [6, 6],
-        'line-opacity': pureCinema ? 0.42 : 0.78,
+        'line-color': '#C7A66A',
+        'line-width': 1.4,
+        'line-dasharray': [6, 5],
+        'line-opacity': pureCinema ? 0.52 : 0.88,
       },
     },
-    // Subtle minimalist pins for all 26 Planned Communities
+    // Minimalist Warm Ivory pins for all 26 Planned Communities
     {
       id: 'communities-dot',
       type: 'circle',
@@ -209,10 +210,10 @@ export function buildTemaMapStyle(opts: TemaStyleOptions): StyleSpecification {
         visibility: showLabels ? 'visible' : 'none',
       },
       paint: {
-        'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 3.2, 15, 5],
-        'circle-color': '#F4F0E8',
-        'circle-stroke-width': 1.5,
-        'circle-stroke-color': '#0A0A0B',
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 3.6, 15, 5.5],
+        'circle-color': '#F4F1E9',
+        'circle-stroke-width': 1.8,
+        'circle-stroke-color': '#102A3A',
       },
     },
     {
@@ -229,12 +230,12 @@ export function buildTemaMapStyle(opts: TemaStyleOptions): StyleSpecification {
         'text-allow-overlap': false,
       },
       paint: {
-        'text-color': '#F4F0E8',
-        'text-halo-color': '#0A0A0B',
-        'text-halo-width': 1.8,
+        'text-color': '#F4F1E9',
+        'text-halo-color': '#080B10',
+        'text-halo-width': 2.0,
       },
     },
-    // Subtle Warm Gold markers for Associated Settlements & Landmarks
+    // Champagne Gold beacons for Associated Settlements & Strategic Landmarks
     {
       id: 'settlements-dot',
       type: 'circle',
@@ -243,10 +244,10 @@ export function buildTemaMapStyle(opts: TemaStyleOptions): StyleSpecification {
         visibility: showLabels ? 'visible' : 'none',
       },
       paint: {
-        'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 4.2, 15, 6],
-        'circle-color': '#C8A26A',
-        'circle-stroke-width': 1.6,
-        'circle-stroke-color': '#0A0A0B',
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 4.5, 15, 6.5],
+        'circle-color': '#C7A66A',
+        'circle-stroke-width': 1.8,
+        'circle-stroke-color': '#080B10',
       },
     },
     {
@@ -257,14 +258,14 @@ export function buildTemaMapStyle(opts: TemaStyleOptions): StyleSpecification {
         visibility: showLabels ? 'visible' : 'none',
         'text-field': ['upcase', ['get', 'shortName']],
         'text-font': ['Noto Sans Bold'],
-        'text-size': ['interpolate', ['linear'], ['zoom'], 11, 9, 14.5, 11],
-        'text-offset': [0, 1.25],
+        'text-size': ['interpolate', ['linear'], ['zoom'], 11, 9.5, 14.5, 11],
+        'text-offset': [0, 1.3],
         'text-anchor': 'top',
       },
       paint: {
-        'text-color': '#C8A26A',
-        'text-halo-color': '#0A0A0B',
-        'text-halo-width': 1.8,
+        'text-color': '#C7A66A',
+        'text-halo-color': '#080B10',
+        'text-halo-width': 2.0,
       },
     },
   ];

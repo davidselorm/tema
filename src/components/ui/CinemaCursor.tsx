@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 /**
- * Ultra-refined desktop cinema cursor with spring-interpolated follower.
- * Morphs into a crisp minimal editorial pill ("VIEW", "EXPLORE", "3D", "OPEN")
- * whenever hovering any element carrying `data-cursor="..."`.
+ * Refined desktop cinema cursor with spring-interpolated Champagne Gold ring.
  * Automatically disabled on touch devices and prefers-reduced-motion.
  */
 export function CinemaCursor() {
@@ -72,28 +70,26 @@ export function CinemaCursor() {
 
   return (
     <>
-      {/* Tiny crisp dot */}
       <div
         ref={dotRef}
         aria-hidden="true"
-        className={`pointer-events-none fixed left-0 top-0 z-[95] h-1.5 w-1.5 rounded-full bg-[#C8A26A] transition-opacity duration-300 ${
-          visible && !label ? 'opacity-80' : 'opacity-0'
+        className={`pointer-events-none fixed left-0 top-0 z-[98] h-1.5 w-1.5 rounded-full bg-[#C7A66A] transition-opacity duration-300 ${
+          visible && !label ? 'opacity-85' : 'opacity-0'
         }`}
       />
-      {/* Morphing editorial ring / label pill */}
       <div
         ref={ringRef}
         aria-hidden="true"
-        className={`pointer-events-none fixed left-0 top-0 z-[94] flex items-center justify-center rounded-full border transition-[width,height,opacity,background-color,border-color] duration-300 ease-out ${
+        className={`pointer-events-none fixed left-0 top-0 z-[97] flex items-center justify-center rounded-full border transition-[width,height,opacity,background-color,border-color] duration-300 ease-out ${
           !visible
             ? 'h-8 w-8 border-transparent opacity-0'
             : label
-              ? 'h-16 w-16 border-[#C8A26A]/70 bg-[#07080A]/85 opacity-100 backdrop-blur-sm'
-              : 'h-9 w-9 border-[#F3EFE6]/30 bg-transparent opacity-60'
+              ? 'h-16 w-16 border-[#C7A66A]/80 bg-[#080B10]/88 opacity-100 backdrop-blur-sm'
+              : 'h-9 w-9 border-[#F4F1E9]/32 bg-transparent opacity-60'
         }`}
       >
         {label && (
-          <span className="font-mono-spatial text-[9px] uppercase tracking-[0.22em] text-[#F3EFE6]">
+          <span className="font-display text-[8px] font-semibold uppercase tracking-[0.2em] text-[#F4F1E9]">
             {label}
           </span>
         )}

@@ -4,6 +4,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { buildTemaMapStyle } from '../../lib/temaMapStyle';
+import { detectWebGLSupport, prefersReducedMotion } from '../../lib/imagePreload';
 import type { MapCameraPose } from '../../state/experienceStore';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -26,6 +27,7 @@ interface AerialFlightInterludeProps {
   showLabels?: boolean;
   showCorridors?: boolean;
   heightClass?: string;
+  onOpenFullExplorer?: () => void;
 }
 
 function lerp(a: number, b: number, t: number): number {
@@ -40,9 +42,8 @@ function lerpAngle(a: number, b: number, t: number): number {
 
 /**
  * Scroll-Scrubbed Multi-Stop Live 3D Satellite Aerial Flight.
- * Smoothly flies a real MapLibre GL camera across real Esri/Maxar high-resolution
- * satellite imagery & real extruded 3D OpenStreetMap buildings of Tema.
- * Each stop smoothly reveals synchronized editorial captions without obstructing the 3D vista.
+ * Smoothly flies a real MapLibre GL 3D camera across real Esri/Maxar satellite imagery
+ * and real extruded OpenStreetMap 3D buildings of Tema with Deep Ocean / Atlantic Blue / Champagne Gold accents.
  */
 export function AerialFlightInterlude({
   id,
@@ -53,6 +54,7 @@ export function AerialFlightInterlude({
   showLabels = false,
   showCorridors = false,
   heightClass = 'h-[320vh]',
+  onOpenFullExplorer,
 }: AerialFlightInterludeProps) {
   const wrapperRef = useRef<HTMLElement>(null);
   const mapContainerRef = useRef<HTMLDivElement>(null);
@@ -74,16 +76,12 @@ export function AerialFlightInterlude({
 
   useEffect(() => {
     if (!inProximity || stops.length < 2) return;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let hasWebGL = false;
-    try {
-      const c = document.createElement('canvas');
-      hasWebGL = Boolean(c.getContext('webgl2') || c.getContext('webgl'));
-    } catch {
-      hasWebGL = false;
-    }
-
-    if (!hasWebGL || reduced || !mapContainerRef.current || !wrapperRef.current) {
+    if (
+      !detectWebGLSupport() ||
+      prefersReducedMotion() ||
+      !mapContainerRef.current ||
+      !wrapperRef.current
+    ) {
       setFallbackMode(true);
       return;
     }
@@ -183,12 +181,8 @@ export function AerialFlightInterlude({
   const activeStop = stops[activeStopIndex] ?? stops[0];
 
   return (
-    <section
-      id={id}
-      ref={wrapperRef}
-      className={`relative w-full ${heightClass} bg-[#07080A]`}
-    >
-      <div className="sticky top-0 h-screen w-full overflow-hidden bg-[#07080A]">
+    <section id={id} ref={wrapperRef} className={`relative w-full ${heightClass} bg-[#080B10]`}>
+      <div className="sticky top-0 h-screen w-full overflow-hidden bg-[#080B10]">
         {fallbackMode ? (
           <img
             src={fallbackPhotoSrc}
@@ -199,37 +193,49 @@ export function AerialFlightInterlude({
           <div ref={mapContainerRef} className="h-full w-full" />
         )}
 
-        {/* Whisper top & bottom cinema edge fades — 100% open center viewport */}
+        {/* Deep Ocean / Midnight Black perimeter fades — center stays 100% crisp */}
         <div
-          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#07080A]/75 via-transparent to-[#07080A]/90"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#080B10]/82 via-transparent to-[#080B10]/92"
           aria-hidden="true"
         />
 
-        {/* Minimal Top-Left Aerial Telemetry Line */}
-        <div className="pointer-events-none absolute left-6 top-20 z-10 sm:left-12 sm:top-24">
-          <p className="font-mono-spatial text-[10px] uppercase tracking-[0.34em] text-[#C8A26A]">
-            {eyebrow}
-          </p>
-          <p className="font-mono-spatial mt-1 text-[10px] uppercase tracking-[0.22em] text-[#F3EFE6]/60">
-            {activeStop.coords}
-          </p>
+        {/* Top Telemetry Bar */}
+        <div className="absolute inset-x-0 top-16 z-10 mx-auto flex max-w-[1540px] flex-wrap items-start justify-between gap-4 px-6 pt-4 sm:top-20 sm:px-12">
+          <div className="pointer-events-none">
+            <p className="font-mono-spatial text-[10px] uppercase tracking-[0.34em] text-[#C7A66A]">
+              {eyebrow}
+            </p>
+            <p className="font-mono-spatial mt-1 text-[10px] uppercase tracking-[0.22em] text-[#F4F1E9]/70">
+              {activeStop.coords}
+            </p>
+          </div>
+
+          {onOpenFullExplorer && (
+            <button
+              type="button"
+              onClick={onOpenFullExplorer}
+              className="border border-[#176080]/80 bg-[#080B10]/72 px-4 py-2 font-display text-[10px] font-medium uppercase tracking-[0.22em] text-[#F4F1E9] backdrop-blur-md transition-colors hover:border-[#C7A66A] hover:text-[#C7A66A]"
+              data-cursor="3D MAP"
+            >
+              Take Manual 3D Control ↗
+            </button>
+          )}
         </div>
 
         {/* Synchronized Multi-Stop Editorial Caption Strip */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 mx-auto flex max-w-[1440px] flex-col justify-between gap-6 px-6 pb-10 sm:flex-row sm:items-end sm:px-12 sm:pb-14">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 mx-auto flex max-w-[1540px] flex-col justify-between gap-6 px-6 pb-10 sm:flex-row sm:items-end sm:px-12 sm:pb-14">
           <div key={activeStop.id} className="max-w-xl animate-[fadeIn_0.5s_ease-out]">
-            <p className="font-mono-spatial text-[10px] uppercase tracking-[0.3em] text-[#C8A26A]">
-              WAYPOINT {activeStop.step}
+            <p className="font-mono-spatial text-[10px] uppercase tracking-[0.32em] text-[#C7A66A]">
+              WAYPOINT {activeStop.step} · PITCH {Math.round(activeStop.pose.pitch)}°
             </p>
-            <h2 className="font-editorial mt-2 text-3xl font-light leading-[1.02] text-[#F3EFE6] drop-shadow-[0_4px_20px_rgba(0,0,0,0.7)] sm:text-5xl">
+            <h2 className="font-display mt-2 text-2xl font-semibold uppercase leading-[1.02] tracking-[-0.02em] text-[#F4F1E9] drop-shadow-[0_4px_20px_rgba(8,11,16,0.75)] sm:text-5xl">
               {activeStop.title}
             </h2>
-            <p className="mt-2.5 text-xs leading-relaxed text-[#F3EFE6]/78 sm:text-sm">
+            <p className="mt-2.5 text-xs leading-relaxed text-[#F4F1E9]/82 sm:text-sm">
               {activeStop.subtitle}
             </p>
           </div>
 
-          {/* Minimal Waypoint Dots & Progress Line */}
           <div className="flex shrink-0 flex-col items-start gap-2.5 sm:items-end">
             <div className="flex items-center gap-2">
               {stops.map((s, idx) => (
@@ -237,17 +243,17 @@ export function AerialFlightInterlude({
                   key={s.id}
                   className={`block h-[2px] transition-all duration-300 ${
                     idx === activeStopIndex
-                      ? 'w-8 bg-[#C8A26A]'
+                      ? 'w-9 bg-[#C7A66A]'
                       : idx < activeStopIndex
-                        ? 'w-3 bg-[#F3EFE6]/60'
-                        : 'w-3 bg-[#F3EFE6]/20'
+                        ? 'w-3.5 bg-[#176080]'
+                        : 'w-3 bg-[#F4F1E9]/22'
                   }`}
                 />
               ))}
             </div>
-            <div className="flex items-center gap-3 font-mono-spatial text-[10px] uppercase tracking-[0.22em] text-[#F3EFE6]/60">
+            <div className="flex items-center gap-3 font-mono-spatial text-[10px] uppercase tracking-[0.22em] text-[#A5ADB5]">
               <span>Live 3D Satellite Flight</span>
-              <span className="text-[#C8A26A]">{progressPct}%</span>
+              <span className="text-[#C7A66A]">{progressPct}%</span>
             </div>
           </div>
         </div>

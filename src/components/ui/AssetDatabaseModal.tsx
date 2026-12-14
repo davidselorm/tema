@@ -59,20 +59,20 @@ export function AssetDatabaseModal({
 
   return (
     <div
-      className="fixed inset-0 z-[85] overflow-y-auto bg-[#07080A]/98 text-[#F3EFE6] backdrop-blur-xl"
+      className="fixed inset-0 z-[85] overflow-y-auto bg-[#080B10]/98 text-[#F4F1E9] backdrop-blur-xl"
       role="dialog"
       aria-modal="true"
       aria-label="Tema Visual Asset Database and Photography Commissioning Registry"
       data-lenis-prevent
     >
       {/* Sticky Header */}
-      <div className="sticky top-0 z-20 border-b border-[#F3EFE6]/12 bg-[#07080A]/95 px-5 py-5 backdrop-blur-md sm:px-10">
+      <div className="sticky top-0 z-20 border-b border-[#F4F1E9]/12 bg-[#080B10]/95 px-5 py-5 backdrop-blur-md sm:px-10">
         <div className="mx-auto flex max-w-[1520px] flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="font-mono-spatial text-[10px] uppercase tracking-[0.34em] text-[#C8A26A]">
+            <p className="font-mono-spatial text-[10px] uppercase tracking-[0.34em] text-[#C7A66A]">
               VERIFIED VISUAL ASSET DATABASE · {ALL_ARCHIVE_PHOTOS.length} PLATES · 9 SOURCES AUDITED
             </p>
-            <h2 className="font-editorial mt-1 text-2xl font-light text-[#F3EFE6] sm:text-3xl">
+            <h2 className="font-editorial mt-1 text-2xl font-light text-[#F4F1E9] sm:text-3xl">
               Photography Archive, Licences & Local Commissioning Registry
             </h2>
           </div>
@@ -81,7 +81,7 @@ export function AssetDatabaseModal({
             <a
               href="/data/tema-image-asset-database.json"
               download="tema-image-asset-database.json"
-              className="inline-flex items-center gap-2 border border-[#C8A26A]/60 px-3.5 py-2 font-mono-spatial text-[10px] uppercase tracking-[0.22em] text-[#C8A26A] transition-colors hover:bg-[#C8A26A] hover:text-[#07080A]"
+              className="inline-flex items-center gap-2 border border-[#C7A66A]/60 px-3.5 py-2 font-mono-spatial text-[10px] uppercase tracking-[0.22em] text-[#C7A66A] transition-colors hover:bg-[#C7A66A] hover:text-[#080B10]"
             >
               <Download className="h-3.5 w-3.5" />
               <span>Export JSON</span>
@@ -89,7 +89,7 @@ export function AssetDatabaseModal({
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex items-center gap-2 bg-[#F3EFE6] px-3.5 py-2 font-mono-spatial text-[10px] uppercase tracking-[0.22em] text-[#07080A] transition-colors hover:bg-[#C8A26A]"
+              className="inline-flex items-center gap-2 bg-[#F4F1E9] px-3.5 py-2 font-mono-spatial text-[10px] uppercase tracking-[0.22em] text-[#080B10] transition-colors hover:bg-[#C7A66A]"
             >
               <span>Close</span>
               <X className="h-3.5 w-3.5" />
@@ -110,8 +110,8 @@ export function AssetDatabaseModal({
               onClick={() => setTab(t.id as typeof tab)}
               className={`pb-2 font-mono-spatial text-[10px] uppercase tracking-[0.24em] transition-colors ${
                 tab === t.id
-                  ? 'border-b border-[#C8A26A] text-[#F3EFE6]'
-                  : 'text-[#8F8C84] hover:text-[#F3EFE6]'
+                  ? 'border-b border-[#C7A66A] text-[#F4F1E9]'
+                  : 'text-[#A5ADB5] hover:text-[#F4F1E9]'
               }`}
             >
               {t.label}
@@ -127,13 +127,13 @@ export function AssetDatabaseModal({
             {/* Search & Medium Filters */}
             <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-center">
               <div className="relative w-full md:w-80">
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8F8C84]" />
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#A5ADB5]" />
                 <input
                   type="search"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Filter by title, community (e.g. C17), creator, licence..."
-                  className="w-full border border-[#F3EFE6]/18 bg-transparent py-2.5 pl-10 pr-4 text-xs text-[#F3EFE6] placeholder:text-[#8F8C84] focus:border-[#C8A26A] focus:outline-none"
+                  className="w-full border border-[#F4F1E9]/18 bg-transparent py-2.5 pl-10 pr-4 text-xs text-[#F4F1E9] placeholder:text-[#A5ADB5] focus:border-[#C7A66A] focus:outline-none"
                 />
               </div>
 
@@ -146,8 +146,8 @@ export function AssetDatabaseModal({
                       onClick={() => setMediumFilter(m)}
                       className={`border px-3 py-1.5 transition-colors ${
                         mediumFilter === m
-                          ? 'border-[#C8A26A] bg-[#C8A26A]/15 text-[#C8A26A]'
-                          : 'border-[#F3EFE6]/15 text-[#8F8C84] hover:text-[#F3EFE6]'
+                          ? 'border-[#C7A66A] bg-[#C7A66A]/15 text-[#C7A66A]'
+                          : 'border-[#F4F1E9]/15 text-[#A5ADB5] hover:text-[#F4F1E9]'
                       }`}
                     >
                       {m === 'ALL' ? `All (${ALL_ARCHIVE_PHOTOS.length})` : m}
@@ -158,9 +158,9 @@ export function AssetDatabaseModal({
             </div>
 
             {/* Structured Asset Table */}
-            <div className="overflow-x-auto border border-[#F3EFE6]/12">
+            <div className="overflow-x-auto border border-[#F4F1E9]/12">
               <table className="w-full border-collapse text-left text-xs">
-                <thead className="border-b border-[#F3EFE6]/15 bg-[#101114] font-mono-spatial text-[9px] uppercase tracking-[0.22em] text-[#C8A26A]">
+                <thead className="border-b border-[#F4F1E9]/15 bg-[#102A3A] font-mono-spatial text-[9px] uppercase tracking-[0.22em] text-[#C7A66A]">
                   <tr>
                     <th className="p-3">Plate</th>
                     <th className="p-3">Title & Asset Path</th>
@@ -170,14 +170,14 @@ export function AssetDatabaseModal({
                     <th className="p-3">Licence & Attribution</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#F3EFE6]/10">
+                <tbody className="divide-y divide-[#F4F1E9]/10">
                   {filteredAssets.map((p) => (
-                    <tr key={p.id} className="align-top transition-colors hover:bg-[#F3EFE6]/[0.025]">
+                    <tr key={p.id} className="align-top transition-colors hover:bg-[#F4F1E9]/[0.025]">
                       <td className="w-28 p-3">
                         <button
                           type="button"
                           onClick={() => onInspectPhoto(p, filteredAssets)}
-                          className="group block aspect-[16/10] w-24 overflow-hidden bg-[#101114]"
+                          className="group block aspect-[16/10] w-24 overflow-hidden bg-[#102A3A]"
                           aria-label={`Inspect ${p.title}`}
                         >
                           <img
@@ -189,40 +189,40 @@ export function AssetDatabaseModal({
                         </button>
                       </td>
                       <td className="p-3">
-                        <p className="font-editorial text-base text-[#F3EFE6]">{p.title}</p>
-                        <p className="mt-1 font-mono-spatial text-[10px] text-[#8F8C84]">{p.src}</p>
-                        <span className="mt-1.5 inline-block border border-[#C8A26A]/35 px-1.5 py-0.5 font-mono-spatial text-[9px] uppercase tracking-[0.16em] text-[#C8A26A]">
+                        <p className="font-editorial text-base text-[#F4F1E9]">{p.title}</p>
+                        <p className="mt-1 font-mono-spatial text-[10px] text-[#A5ADB5]">{p.src}</p>
+                        <span className="mt-1.5 inline-block border border-[#C7A66A]/35 px-1.5 py-0.5 font-mono-spatial text-[9px] uppercase tracking-[0.16em] text-[#C7A66A]">
                           QA Tier {p.qaTier} · {p.medium}
                         </span>
                       </td>
                       <td className="p-3">
-                        <p className="text-[#F3EFE6]/85">{p.locationLabel}</p>
-                        <p className="mt-1 font-mono-spatial text-[10px] text-[#C8A26A]">
+                        <p className="text-[#F4F1E9]/85">{p.locationLabel}</p>
+                        <p className="mt-1 font-mono-spatial text-[10px] text-[#C7A66A]">
                           {p.communityNumber
                             ? `Community ${String(p.communityNumber).padStart(2, '0')}`
                             : 'Wider Tema / Maritime'}
                         </p>
                       </td>
                       <td className="p-3">
-                        <p className="text-[#F3EFE6]/85">{p.credit}</p>
+                        <p className="text-[#F4F1E9]/85">{p.credit}</p>
                         <a
                           href={p.sourceUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="mt-1 inline-flex items-center gap-1 font-mono-spatial text-[10px] text-[#C8A26A] hover:underline"
+                          className="mt-1 inline-flex items-center gap-1 font-mono-spatial text-[10px] text-[#C7A66A] hover:underline"
                         >
                           <span>{p.sourcePlatform}</span>
                           <ExternalLink className="h-2.5 w-2.5" />
                         </a>
                       </td>
-                      <td className="p-3 font-mono-spatial text-[10px] text-[#8F8C84]">
+                      <td className="p-3 font-mono-spatial text-[10px] text-[#A5ADB5]">
                         {p.width} × {p.height}
                       </td>
                       <td className="max-w-xs p-3">
-                        <p className="font-mono-spatial text-[10px] uppercase tracking-[0.14em] text-[#F3EFE6]/90">
+                        <p className="font-mono-spatial text-[10px] uppercase tracking-[0.14em] text-[#F4F1E9]/90">
                           {p.license}
                         </p>
-                        <p className="mt-1 text-[11px] leading-relaxed text-[#8F8C84]">
+                        <p className="mt-1 text-[11px] leading-relaxed text-[#A5ADB5]">
                           {p.attributionRequirement}
                         </p>
                       </td>
@@ -240,20 +240,20 @@ export function AssetDatabaseModal({
               {NINE_SOURCE_RESEARCH_AUDIT.map((s) => (
                 <div
                   key={s.source}
-                  className="flex flex-col justify-between border border-[#F3EFE6]/12 bg-[#101114]/60 p-6"
+                  className="flex flex-col justify-between border border-[#F4F1E9]/12 bg-[#102A3A]/60 p-6"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 font-mono-spatial text-[9px] uppercase tracking-[0.24em]">
-                      <span className="text-[#C8A26A]">{s.category}</span>
-                      <span className="text-[#8F8C84]">Adopted: {s.verifiedUsableAdopted}</span>
+                      <span className="text-[#C7A66A]">{s.category}</span>
+                      <span className="text-[#A5ADB5]">Adopted: {s.verifiedUsableAdopted}</span>
                     </div>
-                    <h3 className="font-editorial mt-2 text-2xl font-light text-[#F3EFE6]">
+                    <h3 className="font-editorial mt-2 text-2xl font-light text-[#F4F1E9]">
                       {s.source}
                     </h3>
-                    <p className="mt-3 font-mono-spatial text-[10px] text-[#F3EFE6]/80">
+                    <p className="mt-3 font-mono-spatial text-[10px] text-[#F4F1E9]/80">
                       {s.candidatesEvaluated}
                     </p>
-                    <p className="mt-3 text-xs leading-relaxed text-[#8F8C84]">
+                    <p className="mt-3 text-xs leading-relaxed text-[#A5ADB5]">
                       {s.licensingNotes}
                     </p>
                   </div>
@@ -261,7 +261,7 @@ export function AssetDatabaseModal({
                     href={s.referenceUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="mt-5 inline-flex items-center gap-1.5 font-mono-spatial text-[10px] uppercase tracking-[0.2em] text-[#C8A26A] hover:underline"
+                    className="mt-5 inline-flex items-center gap-1.5 font-mono-spatial text-[10px] uppercase tracking-[0.2em] text-[#C7A66A] hover:underline"
                   >
                     <span>Source Portal</span>
                     <ExternalLink className="h-3 w-3" />
@@ -270,29 +270,29 @@ export function AssetDatabaseModal({
               ))}
             </div>
 
-            <div className="border-t border-[#F3EFE6]/12 pt-10">
-              <p className="font-mono-spatial text-[10px] uppercase tracking-[0.3em] text-[#C8A26A]">
+            <div className="border-t border-[#F4F1E9]/12 pt-10">
+              <p className="font-mono-spatial text-[10px] uppercase tracking-[0.3em] text-[#C7A66A]">
                 COMMERCIAL & OFFICIAL INSTITUTIONAL LICENSING LEADS (NEVER SCRAPED WITHOUT PERMISSION)
               </p>
               <div className="mt-6 grid gap-5 md:grid-cols-2">
                 {COMMERCIAL_AND_PRESS_LEADS.map((lead) => (
-                  <div key={lead.collection} className="border border-[#F3EFE6]/12 p-5">
-                    <p className="font-mono-spatial text-[9px] uppercase tracking-[0.22em] text-[#C8A26A]">
+                  <div key={lead.collection} className="border border-[#F4F1E9]/12 p-5">
+                    <p className="font-mono-spatial text-[9px] uppercase tracking-[0.22em] text-[#C7A66A]">
                       {lead.licenseType}
                     </p>
-                    <h4 className="font-editorial mt-1.5 text-xl text-[#F3EFE6]">
+                    <h4 className="font-editorial mt-1.5 text-xl text-[#F4F1E9]">
                       {lead.collection}
                     </h4>
-                    <p className="mt-2 text-xs leading-relaxed text-[#8F8C84]">
+                    <p className="mt-2 text-xs leading-relaxed text-[#A5ADB5]">
                       {lead.subjectsCovered}
                     </p>
                     <div className="mt-3 flex items-center justify-between font-mono-spatial text-[10px]">
-                      <span className="text-[#F3EFE6]/70">Rights: {lead.rightsHolder}</span>
+                      <span className="text-[#F4F1E9]/70">Rights: {lead.rightsHolder}</span>
                       <a
                         href={lead.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-[#C8A26A] hover:underline"
+                        className="inline-flex items-center gap-1 text-[#C7A66A] hover:underline"
                       >
                         Visit <ExternalLink className="h-3 w-3" />
                       </a>
@@ -308,10 +308,10 @@ export function AssetDatabaseModal({
           <div className="space-y-12">
             {/* Recommended Ghanaian Studios */}
             <div>
-              <p className="font-mono-spatial text-[10px] uppercase tracking-[0.3em] text-[#C8A26A]">
+              <p className="font-mono-spatial text-[10px] uppercase tracking-[0.3em] text-[#C7A66A]">
                 RECOMMENDED GHANAIAN PHOTOGRAPHY STUDIOS & LICENSED 4K DRONE OPERATORS
               </p>
-              <p className="mt-2 max-w-3xl text-sm text-[#8F8C84]">
+              <p className="mt-2 max-w-3xl text-sm text-[#A5ADB5]">
                 Because open-licensed street and architectural photography inside individual Tema
                 residential communities remains scarce online, commissioning Ghanaian architectural
                 photographers and CAA-licensed drone pilots is the authentic, legally sound path to
@@ -319,19 +319,19 @@ export function AssetDatabaseModal({
               </p>
               <div className="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
                 {VERIFIED_GHANAIAN_STUDIOS.map((st) => (
-                  <div key={st.name} className="border border-[#F3EFE6]/12 bg-[#101114]/60 p-5">
-                    <h4 className="font-editorial text-xl text-[#F3EFE6]">{st.name}</h4>
-                    <p className="mt-1 font-mono-spatial text-[9px] uppercase tracking-[0.2em] text-[#C8A26A]">
+                  <div key={st.name} className="border border-[#F4F1E9]/12 bg-[#102A3A]/60 p-5">
+                    <h4 className="font-editorial text-xl text-[#F4F1E9]">{st.name}</h4>
+                    <p className="mt-1 font-mono-spatial text-[9px] uppercase tracking-[0.2em] text-[#C7A66A]">
                       {st.specialty}
                     </p>
-                    <p className="mt-3 text-xs leading-relaxed text-[#8F8C84]">
+                    <p className="mt-3 text-xs leading-relaxed text-[#A5ADB5]">
                       {st.temaRelevance}
                     </p>
                     <a
                       href={st.website}
                       target="_blank"
                       rel="noreferrer"
-                      className="mt-4 inline-flex items-center gap-1.5 font-mono-spatial text-[10px] uppercase tracking-[0.2em] text-[#C8A26A] hover:underline"
+                      className="mt-4 inline-flex items-center gap-1.5 font-mono-spatial text-[10px] uppercase tracking-[0.2em] text-[#C7A66A] hover:underline"
                     >
                       <span>Portfolio</span>
                       <ExternalLink className="h-3 w-3" />
@@ -342,13 +342,13 @@ export function AssetDatabaseModal({
             </div>
 
             {/* 26-Community Gap Audit Table */}
-            <div className="border-t border-[#F3EFE6]/12 pt-10">
-              <p className="font-mono-spatial text-[10px] uppercase tracking-[0.3em] text-[#C8A26A]">
+            <div className="border-t border-[#F4F1E9]/12 pt-10">
+              <p className="font-mono-spatial text-[10px] uppercase tracking-[0.3em] text-[#C7A66A]">
                 COMMUNITY-BY-COMMUNITY PHOTOGRAPHY COVERAGE & FIELD SHOOT BRIEF (01 — 26)
               </p>
-              <div className="mt-6 overflow-x-auto border border-[#F3EFE6]/12">
+              <div className="mt-6 overflow-x-auto border border-[#F4F1E9]/12">
                 <table className="w-full border-collapse text-left text-xs">
-                  <thead className="border-b border-[#F3EFE6]/15 bg-[#101114] font-mono-spatial text-[9px] uppercase tracking-[0.22em] text-[#C8A26A]">
+                  <thead className="border-b border-[#F4F1E9]/15 bg-[#102A3A] font-mono-spatial text-[9px] uppercase tracking-[0.22em] text-[#C7A66A]">
                     <tr>
                       <th className="p-3">#</th>
                       <th className="p-3">Community</th>
@@ -358,35 +358,35 @@ export function AssetDatabaseModal({
                       <th className="p-3">Recommended Local Commission Shot List</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#F3EFE6]/10">
+                  <tbody className="divide-y divide-[#F4F1E9]/10">
                     {COMMUNITY_COMMISSION_BRIEFS.map((b) => (
-                      <tr key={b.communityNumber} className="hover:bg-[#F3EFE6]/[0.02]">
-                        <td className="p-3 font-mono-spatial text-[#C8A26A]">
+                      <tr key={b.communityNumber} className="hover:bg-[#F4F1E9]/[0.02]">
+                        <td className="p-3 font-mono-spatial text-[#C7A66A]">
                           {String(b.communityNumber).padStart(2, '0')}
                         </td>
-                        <td className="p-3 font-editorial text-base text-[#F3EFE6]">
+                        <td className="p-3 font-editorial text-base text-[#F4F1E9]">
                           {b.communityName}
                         </td>
-                        <td className="p-3 font-mono-spatial text-[#F3EFE6]/80">
+                        <td className="p-3 font-mono-spatial text-[#F4F1E9]/80">
                           {b.aerialPlatesVerified}
                         </td>
-                        <td className="p-3 font-mono-spatial text-[#F3EFE6]/80">
+                        <td className="p-3 font-mono-spatial text-[#F4F1E9]/80">
                           {b.groundPhotosVerified}
                         </td>
                         <td className="p-3">
                           <span
                             className={`inline-block border px-2 py-0.5 font-mono-spatial text-[9px] uppercase tracking-[0.18em] ${
                               b.commissionPriority === 'High'
-                                ? 'border-[#C8A26A]/60 text-[#C8A26A]'
+                                ? 'border-[#C7A66A]/60 text-[#C7A66A]'
                                 : b.commissionPriority === 'Medium'
-                                  ? 'border-[#F3EFE6]/30 text-[#F3EFE6]/80'
-                                  : 'border-[#8F8C84]/30 text-[#8F8C84]'
+                                  ? 'border-[#F4F1E9]/30 text-[#F4F1E9]/80'
+                                  : 'border-[#A5ADB5]/30 text-[#A5ADB5]'
                             }`}
                           >
                             {b.commissionPriority}
                           </span>
                         </td>
-                        <td className="p-3 text-[#8F8C84]">{b.recommendedShots}</td>
+                        <td className="p-3 text-[#A5ADB5]">{b.recommendedShots}</td>
                       </tr>
                     ))}
                   </tbody>

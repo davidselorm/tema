@@ -7,11 +7,12 @@ export interface VerifiedMetric {
 }
 
 export type ChapterMechanic =
-  | 'shutter-curtain'   // Pinned full-bleed multi-frame vertical/horizontal clip-path shutter wipe!
-  | 'split-parallax'    // Sticky editorial left column + counter-velocity multi-plate right reel!
-  | 'depth-stack'       // Full-viewport sticky cards scaling & receding in Z-depth as next plate rises!
-  | 'horizontal-reel'   // Pinned scroll-to-horizontal cinema gallery with velocity skew!
-  | 'widescreen-triptych'; // Dramatic asymmetric ivory or obsidian architectural essay!
+  | 'shutter-curtain'    // Pinned full-bleed multi-frame clip-path shutter wipe
+  | 'three-corridor'     // Real Three.js WebGL 3D Z-depth photographic perspective corridor
+  | 'split-parallax'     // Sticky editorial left column + counter-velocity multi-plate right reel
+  | 'depth-stack'        // Full-viewport sticky cards scaling & receding in 3D Z-depth
+  | 'horizontal-reel'    // Pinned scroll-to-horizontal cinema gallery with velocity skew
+  | 'widescreen-triptych'; // Dramatic asymmetric editorial architectural essay
 
 export type ChapterThemeMode = 'obsidian' | 'ivory' | 'slate';
 
@@ -197,8 +198,8 @@ export const CHAPTERS_10: CinematicChapter[] = [
     subtitle: 'Ghana’s gateway to global trade and landlocked West Africa.',
     coordinates: "05°37'52\"N · 00°00'07\"E",
     altitudeLabel: 'GPHA & MPS TERMINAL 3',
-    themeMode: 'obsidian',
-    mechanic: 'shutter-curtain',
+    themeMode: 'slate',
+    mechanic: 'three-corridor',
     lead: 'Started in 1954 by Sir William Halcrow & Partners, welcoming its first cargo vessel Oti River in 1958, and officially commissioned in 1962, the Port of Tema anchors Ghana’s seaborne economy.',
     paragraphs: [
       'Administered by the Ghana Ports and Harbours Authority (GPHA), the Port of Tema handles over 95% of Ghana’s containerised maritime trade while functioning as a vital Atlantic corridor for landlocked Sahel nations Burkina Faso, Mali, and Niger.',
@@ -283,16 +284,16 @@ export const CHAPTERS_10: CinematicChapter[] = [
       { value: '13 – 20', label: 'Western Expansion Belt', source: 'Sakumono, Lashibi & Spintex (TWMA)' },
       { value: '21 – 26', label: 'Northern & Eastern Growth', source: 'TDC expansion toward Kpone (KKMA)' },
     ],
-    photoIds: ['aerialC01', 'aerialC04', 'aerialC06', 'aerialC11', 'aerialC13', 'aerialC18', 'aerialC25', 'aerialC26'],
+    photoIds: ['aerialC01', 'aerialC02', 'aerialC04', 'aerialC11', 'aerialC13', 'aerialC18', 'aerialC24', 'aerialC25'],
     frameHeadlines: [
       'Community 1 · Greenwich Prime Meridian Core',
+      'Community 2 · Historic Italian Flats & Tema West Civic Hub',
       'Community 4 · Doxiadis Wind-Aligned Grid',
-      'Community 6 · SOS-HGIC & Garden Crescents',
       'Community 11 · Numbered Lanes & Ramsar Edge',
       'Community 13 · Sakumono Coastal Estate',
       'Community 18 · Spintex Gateway & Estates',
+      'Community 24 · Northern TDC Expansion Corridor',
       'Community 25 · Master-Planned Eastern Crown',
-      'Community 26 · Kpone Affordable Housing Frontier',
     ],
     cameraPose: { lng: -0.022, lat: 5.656, zoom: 12.5, pitch: 54, bearing: -8 },
     layerFocus: 'communities',
