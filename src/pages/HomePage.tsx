@@ -7,6 +7,9 @@ import { useReducedMotion } from '@/hooks/useReducedMotion';
 const HOME_NAV_ITEMS: readonly NavItem[] = [
   { label: 'Opening', to: '/', sectionId: 'opening' },
   { label: 'The Descent', to: '/', sectionId: 'the-descent' },
+  { label: 'Explore', to: '/explore' },
+  { label: 'Communities', to: '/communities' },
+  { label: 'Gallery', to: '/gallery' },
 ];
 
 export default function HomePage() {
