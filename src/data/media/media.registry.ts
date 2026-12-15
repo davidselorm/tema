@@ -8,7 +8,7 @@ import type { MediaAsset, MediaManifest, PhotographyCategory, PlannedCommunityNu
 export const HERO_OPENING_MEDIA_ID = 'tema-opening-aerial-01' as const;
 
 export const MEDIA_MANIFEST: MediaManifest = {
-  version: '0.4.2',
+  version: '0.5.0',
   updatedAt: '2026-12-15',
   assets: [
     {
@@ -238,6 +238,158 @@ export const MEDIA_MANIFEST: MediaManifest = {
         commercialUsePermitted: true,
         sourceUrl:
           'https://commons.wikimedia.org/wiki/File:Fishing_port_of_Tema_in_Ghana_(8202282935).jpg',
+      },
+      isAuthenticTemaPhotography: true,
+      verificationStatus: 'verified',
+    },
+    {
+      id: 'tema-herring-market-harbour-01',
+      category: 'people-everyday-life',
+      path: '/media/photography/people-everyday-life/tema-herring-market-harbour.jpg',
+      title: 'Hauling the Catch — Tema Harbour Market',
+      alt: 'A young man hauls a wooden handcart stacked with fish crates through a busy open-air market beside warehouses at Tema harbour, Ghana.',
+      caption:
+        'Crates of herring leave the quay by handcart at the harbour market — everyday labour that connects Tema’s fishing fleet to Ghana’s markets.',
+      locationLabel: 'Tema Harbour Market',
+      classification: 'wider_tema_development',
+      photographer: 'Angela L. Rak',
+      sourcePlatform: 'Wikimedia Commons',
+      dimensions: { width: 1920, height: 1440 },
+      orientation: 'landscape',
+      license: {
+        licenseName: 'CC BY-SA 4.0',
+        attributionRequired: true,
+        attributionText:
+          'Angela L. Rak, "Bringing herrings to market at Tema harbour.jpg", Wikimedia Commons, CC BY-SA 4.0 (resized to 1920 px wide).',
+        commercialUsePermitted: true,
+        sourceUrl:
+          'https://commons.wikimedia.org/wiki/File:Bringing_herrings_to_market_at_Tema_harbour.jpg',
+      },
+      isAuthenticTemaPhotography: true,
+      verificationStatus: 'verified',
+    },
+    {
+      id: 'tema-harbour-market-sellers-01',
+      category: 'markets-businesses',
+      path: '/media/photography/markets-businesses/tema-harbour-market-sellers.jpg',
+      title: 'Fresh Fish on the Market Floor',
+      alt: 'Metal basins of fresh fish, shrimp and crabs arranged on a wet market floor as vendors in patterned cloth and a customer stand around them at Tema harbour.',
+      caption: 'Basins of the morning’s catch laid out for sale at the Tema harbour fish market.',
+      locationLabel: 'Tema Harbour Fish Market',
+      classification: 'wider_tema_development',
+      photographer: 'Angela L. Rak',
+      sourcePlatform: 'Wikimedia Commons',
+      dimensions: { width: 1920, height: 1440 },
+      orientation: 'landscape',
+      license: {
+        licenseName: 'CC BY-SA 4.0',
+        attributionRequired: true,
+        attributionText:
+          'Angela L. Rak, "Market sellers at Tema harbour.jpg", Wikimedia Commons, CC BY-SA 4.0 (resized to 1920 px wide).',
+        commercialUsePermitted: true,
+        sourceUrl: 'https://commons.wikimedia.org/wiki/File:Market_sellers_at_Tema_harbour.jpg',
+      },
+      isAuthenticTemaPhotography: true,
+      verificationStatus: 'verified',
+    },
+    {
+      id: 'tema-fishermen-canoes-panorama-01',
+      category: 'coastal-waterfront',
+      path: '/media/photography/coastal-waterfront/tema-fishermen-canoes-panorama.jpg',
+      title: 'A Fleet of Canoes — Tema Harbour Panorama',
+      alt: 'Wide panorama of hundreds of colourful wooden fishing canoes crowding the water and shoreline at Tema harbour, with port structures on the horizon.',
+      caption:
+        'A panoramic sweep of traditional fishing canoes arriving at Tema harbour, with the port and industrial skyline behind.',
+      locationLabel: 'Tema Fishing Harbour',
+      classification: 'wider_tema_development',
+      photographer: 'Angela L. Rak',
+      sourcePlatform: 'Wikimedia Commons',
+      dimensions: { width: 1920, height: 541 },
+      orientation: 'panoramic',
+      license: {
+        licenseName: 'CC BY-SA 4.0',
+        attributionRequired: true,
+        attributionText:
+          'Angela L. Rak, "Traditional fishermen coming in to Tema harbour 03.jpg", Wikimedia Commons, CC BY-SA 4.0 (resized to 1920 px wide).',
+        commercialUsePermitted: true,
+        sourceUrl:
+          'https://commons.wikimedia.org/wiki/File:Traditional_fishermen_coming_in_to_Tema_harbour_03.jpg',
+      },
+      isAuthenticTemaPhotography: true,
+      verificationStatus: 'verified',
+    },
+    {
+      id: 'tema-fishermen-canoes-arrival-01',
+      category: 'coastal-waterfront',
+      path: '/media/photography/coastal-waterfront/tema-fishermen-canoes-arrival.jpg',
+      title: 'Canoes Coming In',
+      alt: 'Painted wooden fishing canoes with Ghanaian flags moored in calm water at Tema harbour, fishermen standing aboard and the port skyline behind.',
+      caption:
+        'Hand-painted canoes and flags fill Tema harbour as fishermen come in with the day’s work.',
+      locationLabel: 'Tema Fishing Harbour',
+      classification: 'wider_tema_development',
+      photographer: 'Angela L. Rak',
+      sourcePlatform: 'Wikimedia Commons',
+      dimensions: { width: 1920, height: 1440 },
+      orientation: 'landscape',
+      license: {
+        licenseName: 'CC BY-SA 4.0',
+        attributionRequired: true,
+        attributionText:
+          'Angela L. Rak, "Traditional fishermen coming in to Tema harbour 01.jpg", Wikimedia Commons, CC BY-SA 4.0 (resized to 1920 px wide).',
+        commercialUsePermitted: true,
+        sourceUrl:
+          'https://commons.wikimedia.org/wiki/File:Traditional_fishermen_coming_in_to_Tema_harbour_01.jpg',
+      },
+      isAuthenticTemaPhotography: true,
+      verificationStatus: 'verified',
+    },
+    {
+      id: 'tema-container-terminal-night-01',
+      category: 'night-photography',
+      path: '/media/photography/night-photography/tema-container-terminal-night.jpg',
+      title: 'Container Terminal After Dark',
+      alt: 'Stacks of shipping containers lit by tall floodlights at night with gantry cranes and a docked vessel in the background at the Port of Tema.',
+      caption: 'Floodlights over stacked containers and gantry cranes: the Port of Tema works through the night.',
+      locationLabel: 'Port of Tema Container Terminal',
+      classification: 'wider_tema_development',
+      photographer: 'SteKrueBe',
+      sourcePlatform: 'Wikimedia Commons',
+      dimensions: { width: 1920, height: 1440 },
+      orientation: 'landscape',
+      license: {
+        licenseName: 'CC BY-SA 3.0',
+        attributionRequired: true,
+        attributionText:
+          'SteKrueBe, "Containerterminal in Tema, Ghana.jpg", Wikimedia Commons, CC BY-SA 3.0 (resized to 1920 px wide).',
+        commercialUsePermitted: true,
+        sourceUrl:
+          'https://commons.wikimedia.org/wiki/File:Containerterminal_in_Tema,_Ghana.jpg',
+      },
+      isAuthenticTemaPhotography: true,
+      verificationStatus: 'verified',
+    },
+    {
+      id: 'tema-sakumo-ramsar-coast-road-01',
+      category: 'aerial-drone',
+      path: '/media/photography/aerial-drone/tema-sakumo-ramsar-and-sea.jpg',
+      title: 'Wetland, Road and Sea',
+      alt: 'Top-down drone photograph of green wetland vegetation beside a railway line, a two-lane coastal road and a rock seawall with waves breaking on the right.',
+      caption:
+        'From directly above: the Sakumo Ramsar wetland, a rail line, the coastal road and the Atlantic breaking against a rock seawall.',
+      locationLabel: 'Sakumo Ramsar Site & Coast',
+      classification: 'wider_tema_development',
+      photographer: 'Agyemang Duah',
+      sourcePlatform: 'Wikimedia Commons',
+      dimensions: { width: 1920, height: 1080 },
+      orientation: 'landscape',
+      license: {
+        licenseName: 'CC BY-SA 4.0',
+        attributionRequired: true,
+        attributionText:
+          'Agyemang Duah, "Sakumo Ramser site and the sea.jpg", Wikimedia Commons, CC BY-SA 4.0 (resized to 1920 px wide).',
+        commercialUsePermitted: true,
+        sourceUrl: 'https://commons.wikimedia.org/wiki/File:Sakumo_Ramser_site_and_the_sea.jpg',
       },
       isAuthenticTemaPhotography: true,
       verificationStatus: 'verified',

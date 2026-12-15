@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { TheDescent } from '@/components/descent/TheDescent';
+import { JourneyContinues } from '@/components/descent/JourneyContinues';
 import { CinematicOpening } from '@/components/opening/CinematicOpening';
 import type { NavItem } from '@/components/ui';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
@@ -54,6 +55,7 @@ export default function HomePage() {
         onReturnToOpening={handleReturnToOpening}
         onChapterActiveChange={handleChapterActiveChange}
       />
+      <JourneyContinues />
     </div>
   );
 }
