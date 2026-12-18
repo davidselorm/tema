@@ -1,36 +1,36 @@
 # Implementation Roadmap — GHANA BIG. TEMA BIGGER.
 
-This roadmap defines the planned sequential build stages. Only **Stage 1** is complete; Stages 2 through 7 await approval and will be executed deliberately in order.
+This roadmap tracks sequential build stages against the actual state of the repository.
 
 ---
 
 ## Stage 1 — Technical Architecture & Foundation *(Completed)*
-- Clean React + TypeScript + Vite + Tailwind CSS v4 scaffold.
-- Installation of core stack: GSAP + ScrollTrigger, Lenis, Three.js + React Three Fiber, MapLibre GL JS, Zustand, React Router, Lucide React.
+- Clean React 18 + TypeScript 5 + Vite 6 + Tailwind CSS v4 scaffold.
+- Core stack installed: GSAP + ScrollTrigger, Lenis, Three.js + React Three Fiber, MapLibre GL JS, Zustand, React Router 7, Lucide React.
 - Decoupled folder structure separating config, types, design tokens, animation engine, 3D infrastructure, mapping infrastructure, registries, hooks, utilities, and routes.
 - Strict geographical verification schema and 9-category authentic Tema photography directory structure.
 - Core documentation (`README.md`, `DESIGN_DIRECTION.md`, `ARCHITECTURE.md`, `ROADMAP.md`).
 
-## Stage 2 — Verified Research, Geographic Data & Photography Acquisition *(Next — Pending Approval)*
-- Research and verify accurate Tema geography, municipal distinctions (TMA, Tema West, Kpone-Katamanso, neighbouring areas), history, maritime data, and institutions from reliable primary sources.
-- Conduct multi-source legal acquisition and visual QA of genuine Tema photography across all 9 categories (`public/media/photography/`).
-- Populate verified registries in `src/data/` and explicitly document any remaining community photography gaps for local commissioning.
+## Stage 2 — Verified Research, Geographic Data & Photography Acquisition *(In Progress)*
+- **Completed:** 14 verified documentary photographs of Tema across 7 categories (`public/media/photography/`) with full photographer/licence attribution in `src/data/media/media.registry.ts`.
+- **Completed:** 20 OpenStreetMap `place=suburb` label nodes plus 1 flagged approximate hint (Community 25) in `src/data/communities/communities.registry.ts`.
+- **Remaining:** Remaining 5 planned communities lacking OSM suburb nodes, municipal assembly verification (TMA / Tema West / Kpone-Katamanso), and photography gaps for `roads-infrastructure` and `residential-communities`.
 
-## Stage 3 — Design System, Typography & Global Chrome
-- Finalize editorial display & body typography loading and responsive type scale.
-- Build minimal floating transparent navigation with Electric Cyan (`#19D8F2`) active states, mobile navigation drawer, visible user-initiated sound controller, and accessible UI primitives.
+## Stage 3 — Design System, Typography & Global Chrome *(Completed)*
+- Editorial display & body typography, dark obsidian palette (`#050B14`), Electric Cyan (`#19D8F2`) accents, and responsive type scale.
+- Floating transparent navigation, sound controller primitive, `DocumentaryImage`, `ErrorBoundary`, `WebGLFallback`, and `/design-system` showcase.
 
-## Stage 4 — Cinematic Opening & Scrollytelling Documentary Core
-- Implement the black-screen cinematic reveal opening into an authentic aerial view of Tema.
-- Choreograph GSAP ScrollTrigger + Lenis narrative chapters (Cinematic Level 2 baseline with selective Level 3 signature transitions) and responsive mobile alternatives.
+## Stage 4 — Cinematic Opening & Scrollytelling Documentary Core *(Completed)*
+- Black-screen cinematic opening (`CinematicOpening.tsx`) transitioning into the aerial view of Tema.
+- Narrative scroll experience (`TheDescent.tsx`) closing into `JourneyContinues.tsx`.
 
-## Stage 5 — Interactive 3D City Experience & MapLibre Geographic Explorer
-- Build geographically grounded MapLibre GL JS exploration covering Tema's 26 planned communities, harbour, coastline, roads, and landmarks.
-- Integrate purposeful, photorealistic Three.js / React Three Fiber 3D camera experiences with GPU budget management and 2D WebGL fallbacks.
+## Stage 5 — Interactive 3D City Experience & MapLibre Geographic Explorer *(In Progress)*
+- **Completed:** Interactive MapLibre GL JS explorer (`/explore`) plotting verified Tema community label nodes.
+- **Remaining:** Populating `src/data/geography/locations.registry.ts` with verified landmark coordinates and expanding optional Three.js / R3F camera experiences where GPU budget permits.
 
-## Stage 6 — All 26 Planned Community Profiles & Curated Photography Gallery
-- Build the interactive 26-community directory and dedicated pages (`/communities/community-1` through `/communities/community-26`) with verified descriptions, photography collections, map locations, and neighbouring community navigation.
-- Build the filterable photographic gallery, full-screen lightbox viewer, attribution panels, and optional ambient audio integration.
+## Stage 6 — All 26 Planned Community Profiles & Curated Photography Gallery *(In Progress)*
+- **Completed:** Directory (`/communities`) with live search and verification-status filters, 26 dedicated community detail routes (`/communities/community-1` through `/communities/community-26`), curated landmarks page (`/landmarks`) with 7 verified plates and category filters, and filterable photography gallery (`/gallery`) with keyboard/button lightbox navigation (`ArrowLeft`, `ArrowRight`, `Esc`).
+- **Remaining:** Adding sourced narrative prose, landmarks, and dedicated photography per community as primary sources are verified.
 
-## Stage 7 — Performance Tuning, Accessibility Audit & Production Launch
-- Full desktop, tablet, and mobile responsive testing, WebGL memory/FPS profiling, reduced-motion QA, broken-asset verification, and production deployment.
+## Stage 7 — Performance Tuning, Accessibility Audit & Production Launch *(Upcoming)*
+- Full desktop, tablet, and mobile responsive QA, WebGL memory/FPS profiling, reduced-motion audit, broken-asset verification, and final deployment polish.
