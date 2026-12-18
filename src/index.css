@@ -1,14 +1,16 @@
 @import "tailwindcss";
 
 @theme {
-  --color-midnight-navy: #050b14;
-  --color-deep-blue: #081522;
-  --color-electric-cyan: #19d8f2;
-  --color-ice-white: #eaf4fa;
-  --color-muted-steel: #7892a8;
+  --color-basalt: #0d0c0a;
+  --color-basalt-soft: #161411;
+  --color-alabaster: #f4efe6;
+  --color-sand: #e7dfd1;
+  --color-brass: #d4a359;
+  --color-terracotta: #c85a32;
+  --color-stone-ink: #6e675c;
 
+  --font-serif: 'Instrument Serif', Georgia, serif;
   --font-display: 'Syne', 'Manrope', sans-serif;
-  --font-editorial: 'Instrument Serif', Georgia, serif;
   --font-body: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
 }
@@ -16,249 +18,57 @@
 @layer base {
   :root {
     color-scheme: dark;
-    --surface-canvas: #050b14;
-    --surface-elevated: #081522;
-    --surface-border: rgba(120, 146, 168, 0.22);
-    --surface-border-strong: rgba(234, 244, 250, 0.16);
-    --accent-cyan: #19d8f2;
-    --accent-cyan-glow: rgba(25, 216, 242, 0.18);
-    --ease-cinema: cubic-bezier(0.16, 1, 0.3, 1);
+    --bg-basalt: #0d0c0a;
+    --bg-alabaster: #f4efe6;
+    --accent-brass: #d4a359;
+    --accent-terracotta: #c85a32;
   }
 
-  html {
-    background-color: #050b14;
-    color: #eaf4fa;
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: #0d0c0a;
+    color: #f4efe6;
     font-family: var(--font-body);
     overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  body {
-    margin: 0;
-    padding: 0;
-    background-color: #050b14;
-    color: #eaf4fa;
-    overflow-x: clip;
-  }
-
   :focus-visible {
-    outline: 1.5px solid #19d8f2;
+    outline: 2px solid #d4a359;
     outline-offset: 3px;
   }
-
-  ::selection {
-    background: rgba(25, 216, 242, 0.24);
-    color: #eaf4fa;
-  }
 }
 
-/* ==========================================================================
-   TYPOGRAPHY ROLES
-   ========================================================================== */
-.type-display {
+.font-serif-ed {
+  font-family: var(--font-serif);
+}
+
+.font-display-ed {
   font-family: var(--font-display);
-  font-size: clamp(2.15rem, 6.2vw, 6.2rem);
-  font-weight: 800;
-  line-height: 0.92;
-  letter-spacing: -0.04em;
-  text-transform: uppercase;
 }
 
-.type-chapter {
-  font-family: var(--font-display);
-  font-size: clamp(1.62rem, 4.4vw, 4.4rem);
-  font-weight: 800;
-  line-height: 0.96;
-  letter-spacing: -0.035em;
-  text-transform: uppercase;
-}
-
-.type-editorial {
-  font-family: var(--font-editorial);
-  font-size: clamp(2.15rem, 5vw, 4.6rem);
-  font-weight: 400;
-  line-height: 1.02;
-  letter-spacing: -0.015em;
-}
-
-.type-section {
-  font-family: var(--font-display);
-  font-size: clamp(1.55rem, 2.8vw, 2.65rem);
-  font-weight: 700;
-  line-height: 1.08;
-  letter-spacing: -0.025em;
-}
-
-.type-body-lead {
-  font-family: var(--font-body);
-  font-size: clamp(1.02rem, 1.3vw, 1.22rem);
-  font-weight: 400;
-  line-height: 1.72;
-  letter-spacing: -0.005em;
-}
-
-.type-body {
-  font-family: var(--font-body);
-  font-size: clamp(0.9375rem, 1vw, 1rem);
-  font-weight: 400;
-  line-height: 1.75;
-}
-
-.type-label {
+.font-mono-ed {
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  font-weight: 500;
-  line-height: 1.4;
-  letter-spacing: 0.28em;
-  text-transform: uppercase;
-}
-
-.type-nav {
-  font-family: var(--font-body);
-  font-size: 0.72rem;
-  font-weight: 500;
-  line-height: 1.2;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-}
-
-.type-stat {
-  font-family: var(--font-display);
-  font-size: clamp(2.15rem, 4.4vw, 4.1rem);
-  font-weight: 700;
-  line-height: 0.95;
-  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
 
-/* ==========================================================================
-   PHOTOGRAPHIC OPTICAL TREATMENTS (for genuine Tema photography in Stage 3+)
-   ========================================================================== */
-.photo-grade-aerial {
-  filter: contrast(1.06) saturate(1.04) brightness(0.95);
-  transition: transform 0.9s var(--ease-cinema), filter 0.55s ease;
+/* Smooth hide scrollbar for horizontal editorial reel */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
-.photo-grade-harbour {
-  filter: contrast(1.08) saturate(1.02) brightness(0.94);
-  transition: transform 0.9s var(--ease-cinema), filter 0.55s ease;
+/* Subtle tactile motion */
+@keyframes meridianPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.85); }
 }
-
-.photo-grade-industrial {
-  filter: contrast(1.1) saturate(0.96) brightness(0.93);
-  transition: transform 0.9s var(--ease-cinema), filter 0.55s ease;
-}
-
-.photo-grade-portrait {
-  /* Preserves natural skin tones without cool tint distortion */
-  filter: contrast(1.03) saturate(1.02);
-  transition: transform 0.9s var(--ease-cinema), filter 0.55s ease;
-}
-
-.photo-grade-architectural {
-  filter: contrast(1.06) saturate(1.01) brightness(0.96);
-  transition: transform 0.9s var(--ease-cinema), filter 0.55s ease;
-}
-
-.photo-grade-nocturne {
-  filter: contrast(1.08) brightness(0.97);
-  transition: transform 0.9s var(--ease-cinema), filter 0.55s ease;
-}
-
-/* Subtle analog cinema grain */
-.surface-grain {
-  pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  opacity: 0.026;
-}
-
-/* ==========================================================================
-   CONTROLLED MICRO-MOTION KEYFRAMES (Honours prefers-reduced-motion)
-   ========================================================================== */
-@keyframes scrollLineDrop {
-  0% {
-    transform: translateY(-100%);
-    opacity: 0;
-  }
-  25% {
-    opacity: 1;
-  }
-  75% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(115%);
-    opacity: 0;
-  }
-}
-
-@keyframes soundBarPulse {
-  0%, 100% {
-    transform: scaleY(0.35);
-  }
-  50% {
-    transform: scaleY(1);
-  }
-}
-
-@keyframes loadingSweep {
-  0% {
-    transform: translateX(-100%);
-  }
-  100% {
-    transform: translateX(260%);
-  }
-}
-
-.animate-scroll-drop {
-  animation: scrollLineDrop 2.2s var(--ease-cinema) infinite;
-}
-
-.animate-sound-bar {
-  transform-origin: bottom;
-  animation: soundBarPulse 1.15s ease-in-out infinite;
-}
-
-.animate-loading-sweep {
-  animation: loadingSweep 1.65s var(--ease-cinema) infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-scroll-drop,
-  .animate-sound-bar,
-  .animate-loading-sweep {
-    animation: none;
-  }
-}
-
-/* Minimal scrollbar */
-::-webkit-scrollbar {
-  width: 4px;
-}
-
-::-webkit-scrollbar-track {
-  background: #050b14;
-}
-
-::-webkit-scrollbar-thumb {
-  background: rgba(120, 146, 168, 0.35);
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(25, 216, 242, 0.72);
-}
-
-/* Lenis smooth scroll */
-html.lenis,
-html.lenis body {
-  height: auto;
-}
-
-.lenis.lenis-smooth {
-  scroll-behavior: auto !important;
-}
-
-.lenis.lenis-smooth [data-lenis-prevent] {
-  overscroll-behavior: contain;
+.meridian-pulse {
+  animation: meridianPulse 2.4s infinite ease-in-out;
 }

@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, ExternalLink, X } from 'lucide-react';
-import { PageFrame } from '@/components/layout/PageFrame';
-import { DocumentaryImage } from '@/components/common/DocumentaryImage';
-import { EditorialLabel } from '@/components/ui';
+import { ChevronLeft, ChevronRight, Maximize2, X } from 'lucide-react';
+import { MeridianShell } from '@/components/meridian/MeridianShell';
 import { MEDIA_MANIFEST, getMediaById } from '@/data/media/media.registry';
 import type { MediaAsset, PhotographyCategory } from '@/types';
 
@@ -92,9 +90,9 @@ export default function GalleryPage() {
   }, [active, visible]);
 
   return (
-    <PageFrame title="Gallery">
-      {/* Dramatic Full-Bleed Exhibition Header */}
-      <section className="relative overflow-hidden border-b border-[#7892A8]/18">
+    <MeridianShell title="Visual Archive" surface="dark">
+      {/* Exhibition Banner */}
+      <section className="relative overflow-hidden border-b border-[#F4EFE6]/10">
         <div className="absolute inset-0">
           {heroAsset && (
             <img
@@ -103,21 +101,22 @@ export default function GalleryPage() {
               className="h-full w-full object-cover opacity-35"
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#050B14] via-[#050B14]/70 to-[#050B14]/60" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0D0C0A] via-[#0D0C0A]/75 to-[#0D0C0A]/55" />
         </div>
 
-        <div className="relative z-10 mx-auto max-w-[1480px] px-5 pb-14 pt-24 sm:px-10 sm:pt-32">
-          <EditorialLabel prefix="line">Verified documentary photography</EditorialLabel>
-          <h1 className="type-chapter mt-5">
-            The <span className="type-editorial normal-case italic text-[#19D8F2]">Gallery</span>
+        <div className="relative z-10 mx-auto max-w-[1440px] px-5 pb-14 pt-32 sm:px-8 sm:pt-40">
+          <p className="font-mono-ed text-[10px] uppercase tracking-[0.24em] text-[#D4A359]">
+            Verified Exhibition · {MEDIA_MANIFEST.assets.length} Local Plates
+          </p>
+          <h1 className="font-serif-ed mt-4 text-5xl leading-[0.95] text-[#F4EFE6] sm:text-7xl">
+            Visual <span className="italic text-[#D4A359]">Archive</span>
           </h1>
-          <p className="type-body-lead mt-5 max-w-2xl text-[#EAF4FA]/80">
-            {MEDIA_MANIFEST.assets.length} authentic photographs of Tema — from 5.6K deep-water
-            maritime approaches and misty motorway corridors to artisanal canoe fleets — each with
-            verified attribution and licence.
+          <p className="mt-5 max-w-2xl text-sm leading-relaxed text-[#F4EFE6]/72 sm:text-base">
+            Authentic photographs of Tema — from 5.6K deep-water approaches and misty motorway
+            corridors to artisanal fishing canoes — catalogued with photographer credit and licence.
           </p>
 
-          <div className="mt-9 flex flex-wrap gap-2" role="group" aria-label="Filter by category">
+          <div className="mt-8 flex flex-wrap gap-2" role="group" aria-label="Filter archive by category">
             {(['all', ...categories] as const).map((category) => {
               const count =
                 category === 'all'
@@ -129,13 +128,13 @@ export default function GalleryPage() {
                   type="button"
                   onClick={() => setFilter(category)}
                   aria-pressed={filter === category}
-                  className={`cursor-pointer border px-3.5 py-2 font-mono text-[10px] uppercase tracking-[0.2em] backdrop-blur-md transition-colors ${
+                  className={`cursor-pointer rounded-full border px-4 py-1.5 font-mono-ed text-[10px] uppercase tracking-[0.18em] backdrop-blur-md transition-colors ${
                     filter === category
-                      ? 'border-[#19D8F2] bg-[#19D8F2]/15 text-[#19D8F2]'
-                      : 'border-[#7892A8]/30 bg-[#050B14]/55 text-[#EAF4FA]/80 hover:border-[#7892A8]/70 hover:text-[#EAF4FA]'
+                      ? 'border-[#D4A359] bg-[#D4A359] text-[#0D0C0A]'
+                      : 'border-[#F4EFE6]/18 bg-[#0D0C0A]/55 text-[#F4EFE6]/75 hover:border-[#F4EFE6]/50 hover:text-[#F4EFE6]'
                   }`}
                 >
-                  {category === 'all' ? 'All' : CATEGORY_LABELS[category]}{' '}
+                  {category === 'all' ? 'All Plates' : CATEGORY_LABELS[category]}{' '}
                   <span className="opacity-70">({count})</span>
                 </button>
               );
@@ -145,45 +144,50 @@ export default function GalleryPage() {
       </section>
 
       {/* Exhibition Grid */}
-      <section className="mx-auto mt-12 grid max-w-[1480px] gap-6 px-5 pb-12 sm:grid-cols-2 sm:px-10 lg:grid-cols-3">
-        {visible.map((asset) => {
-          const badge = getResolutionBadge(asset.dimensions.width);
-          return (
-            <button
-              key={asset.id}
-              type="button"
-              onClick={() => setActive(asset)}
-              className="group relative flex cursor-pointer flex-col overflow-hidden border border-[#7892A8]/16 bg-[#081522]/40 text-left transition-all duration-300 hover:border-[#19D8F2]/55"
-              aria-label={`Open ${asset.title}`}
-            >
-              <div className="relative overflow-hidden">
-                <DocumentaryImage
-                  asset={asset}
-                  treatment="architectural-frame"
-                  frameClassName="aspect-[3/2] transition-transform duration-700 group-hover:scale-105"
-                  showAttributionBar
-                />
-                <span className="absolute right-3 top-3 border border-[#EAF4FA]/20 bg-[#050B14]/75 px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-[#19D8F2] backdrop-blur-md">
-                  {badge}
-                </span>
-              </div>
-
-              <div className="flex flex-1 flex-col justify-between p-4">
-                <div className="flex items-baseline justify-between gap-3">
-                  <h2 className="font-display text-sm font-bold uppercase tracking-wide text-[#EAF4FA] transition-colors group-hover:text-[#19D8F2]">
-                    {asset.title}
-                  </h2>
-                  <span className="shrink-0 font-mono text-[9px] uppercase tracking-[0.18em] text-[#7892A8]">
-                    {CATEGORY_LABELS[asset.category]}
+      <section className="mx-auto mt-12 max-w-[1440px] px-5 pb-24 sm:px-8">
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {visible.map((asset) => {
+            const badge = getResolutionBadge(asset.dimensions.width);
+            return (
+              <button
+                key={asset.id}
+                type="button"
+                onClick={() => setActive(asset)}
+                className="group flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-[#F4EFE6]/10 bg-[#161411] text-left transition-all duration-300 hover:border-[#D4A359]/55"
+                aria-label={`Inspect ${asset.title}`}
+              >
+                <div className="relative overflow-hidden">
+                  <img
+                    src={asset.path}
+                    alt={asset.alt}
+                    className="aspect-[3/2] w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                    loading="lazy"
+                  />
+                  <span className="absolute left-3 top-3 rounded-full border border-[#F4EFE6]/20 bg-[#0D0C0A]/75 px-2.5 py-0.5 font-mono-ed text-[9px] font-medium uppercase tracking-[0.16em] text-[#D4A359] backdrop-blur-md">
+                    {badge}
+                  </span>
+                  <span className="absolute right-3 top-3 rounded-full border border-[#F4EFE6]/20 bg-[#0D0C0A]/75 p-1.5 text-[#F4EFE6]/75 opacity-0 backdrop-blur-md transition-opacity group-hover:opacity-100">
+                    <Maximize2 className="h-3.5 w-3.5" />
                   </span>
                 </div>
-                <p className="mt-1.5 font-mono text-[9px] uppercase tracking-[0.16em] text-[#7892A8]/80">
-                  {asset.locationLabel} · {asset.dimensions.width}×{asset.dimensions.height}
-                </p>
-              </div>
-            </button>
-          );
-        })}
+
+                <div className="flex flex-1 flex-col justify-between p-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <h2 className="font-serif-ed text-2xl leading-tight text-[#F4EFE6] transition-colors group-hover:text-[#D4A359]">
+                      {asset.title}
+                    </h2>
+                    <span className="shrink-0 pt-1 font-mono-ed text-[9px] uppercase tracking-[0.16em] text-[#F4EFE6]/45">
+                      {CATEGORY_LABELS[asset.category]}
+                    </span>
+                  </div>
+                  <p className="mt-3 font-mono-ed text-[9px] uppercase tracking-[0.16em] text-[#F4EFE6]/50">
+                    {asset.locationLabel} · {asset.dimensions.width}×{asset.dimensions.height}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
       </section>
 
       {/* Fullscreen Lightbox */}
@@ -192,11 +196,11 @@ export default function GalleryPage() {
           role="dialog"
           aria-modal="true"
           aria-label={active.title}
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-[#050B14]/96 p-4 backdrop-blur-md sm:p-10"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-[#0D0C0A]/96 p-4 backdrop-blur-xl sm:p-10"
           onClick={() => setActive(null)}
         >
-          <div className="absolute left-4 top-4 flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.2em] text-[#7892A8]">
-            <span className="text-[#19D8F2]">
+          <div className="absolute left-5 top-5 flex items-center gap-3 font-mono-ed text-[10px] uppercase tracking-[0.2em] text-[#F4EFE6]/60">
+            <span className="text-[#D4A359]">
               {String(activeIndex + 1).padStart(2, '0')} / {String(visible.length).padStart(2, '0')}
             </span>
             <span className="hidden sm:inline">
@@ -208,8 +212,8 @@ export default function GalleryPage() {
           <button
             type="button"
             onClick={() => setActive(null)}
-            aria-label="Close photo"
-            className="absolute right-4 top-4 inline-flex cursor-pointer items-center gap-2 border border-[#7892A8]/40 px-3 py-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[#EAF4FA] hover:border-[#19D8F2] hover:text-[#19D8F2]"
+            aria-label="Close plate"
+            className="absolute right-5 top-5 inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#F4EFE6]/25 px-4 py-1.5 font-mono-ed text-[10px] uppercase tracking-[0.2em] text-[#F4EFE6] transition-colors hover:border-[#D4A359] hover:text-[#D4A359]"
           >
             Close <X className="h-3.5 w-3.5" />
           </button>
@@ -222,8 +226,8 @@ export default function GalleryPage() {
                   event.stopPropagation();
                   stepActive(-1);
                 }}
-                aria-label="Previous photo"
-                className="absolute left-3 top-1/2 -translate-y-1/2 cursor-pointer border border-[#7892A8]/35 bg-[#050B14]/80 p-2.5 text-[#EAF4FA] transition-colors hover:border-[#19D8F2] hover:text-[#19D8F2] sm:left-6"
+                aria-label="Previous plate"
+                className="absolute left-3 top-1/2 -translate-y-1/2 cursor-pointer rounded-full border border-[#F4EFE6]/20 bg-[#161411]/90 p-2.5 text-[#F4EFE6] transition-colors hover:border-[#D4A359] hover:text-[#D4A359] sm:left-6"
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
@@ -233,8 +237,8 @@ export default function GalleryPage() {
                   event.stopPropagation();
                   stepActive(1);
                 }}
-                aria-label="Next photo"
-                className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer border border-[#7892A8]/35 bg-[#050B14]/80 p-2.5 text-[#EAF4FA] transition-colors hover:border-[#19D8F2] hover:text-[#19D8F2] sm:right-6"
+                aria-label="Next plate"
+                className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer rounded-full border border-[#F4EFE6]/20 bg-[#161411]/90 p-2.5 text-[#F4EFE6] transition-colors hover:border-[#D4A359] hover:text-[#D4A359] sm:right-6"
               >
                 <ChevronRight className="h-5 w-5" />
               </button>
@@ -242,47 +246,34 @@ export default function GalleryPage() {
           )}
 
           <figure
-            className="max-h-full max-w-6xl px-8 sm:px-14"
+            className="max-h-full max-w-6xl px-6 sm:px-14"
             onClick={(event) => event.stopPropagation()}
           >
             <img
               src={active.path}
               alt={active.alt}
-              className="max-h-[70svh] w-full object-contain"
+              className="max-h-[70svh] w-full rounded-xl object-contain"
             />
-            <figcaption className="mt-4 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-              <div className="text-sm leading-relaxed text-[#7892A8]">
-                <span className="block font-display text-base font-bold uppercase text-[#EAF4FA]">
-                  {active.title}
-                </span>
-                {active.caption}
-                <span className="mt-2 block font-mono text-[10px] uppercase tracking-[0.18em]">
-                  {active.locationLabel} · {active.photographer} · {active.license.licenseName} ·{' '}
-                  <a
-                    href={active.license.sourceUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-[#19D8F2] hover:underline"
-                  >
-                    Source
-                  </a>
-                </span>
+            <figcaption className="mt-5 flex flex-col justify-between gap-3 border-t border-[#F4EFE6]/12 pt-4 sm:flex-row sm:items-end">
+              <div>
+                <span className="font-serif-ed text-3xl text-[#F4EFE6]">{active.title}</span>
+                <p className="mt-1 max-w-2xl text-sm text-[#F4EFE6]/70">{active.caption}</p>
               </div>
-
-              {active.path.startsWith('http') && (
+              <p className="shrink-0 font-mono-ed text-[9px] uppercase tracking-[0.18em] text-[#F4EFE6]/55">
+                {active.photographer} · {active.license.licenseName} ·{' '}
                 <a
-                  href={active.path}
+                  href={active.license.sourceUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex shrink-0 items-center gap-1.5 border border-[#19D8F2]/40 px-3.5 py-2 font-mono text-[10px] uppercase tracking-[0.18em] text-[#19D8F2] transition-colors hover:bg-[#19D8F2] hover:text-[#050B14]"
+                  className="text-[#D4A359] hover:underline"
                 >
-                  Open full-res <ExternalLink className="h-3.5 w-3.5" />
+                  Source
                 </a>
-              )}
+              </p>
             </figcaption>
           </figure>
         </div>
       )}
-    </PageFrame>
+    </MeridianShell>
   );
 }
