@@ -21,11 +21,11 @@ interface Landmark {
 const LANDMARKS: readonly Landmark[] = [
   {
     id: 'port',
-    name: 'Port of Tema',
+    name: 'Port of Tema (GHTEM)',
     category: 'maritime',
     categoryLabel: 'Maritime',
-    fact: 'Deep-water harbour opened in 1962, serving Ghana and landlocked neighbours.',
-    source: 'Ghana Ports and Harbours Authority',
+    fact: 'Deep-water harbour opened in 1962, serving Ghana and landlocked neighbours across West Africa.',
+    source: 'Ghana Ports and Harbours Authority / MarineRadar',
     mediaId: 'tema-descent-harbour-cranes-01',
   },
   {
@@ -42,16 +42,16 @@ const LANDMARKS: readonly Landmark[] = [
     name: 'Sakumono Ramsar Site',
     category: 'wetland',
     categoryLabel: 'Wetland',
-    fact: 'Ramsar-listed coastal lagoon wetland beside the Tema West coastline.',
-    source: 'Photograph: Wikimedia Commons (Sakumo Ramsar site)',
-    mediaId: 'tema-opening-aerial-01',
+    fact: 'Ramsar-listed coastal lagoon wetland beside the Tema West coastline and rail line.',
+    source: 'OpenStreetMap way 191244793 / Wikimedia Commons',
+    mediaId: 'tema-sakumo-ramsar-coast-road-01',
   },
   {
     id: 'fishing-harbour',
     name: 'Tema Fishing Harbour',
     category: 'maritime',
     categoryLabel: 'Maritime',
-    fact: 'Home to hundreds of traditional wooden fishing canoes beside the industrial port.',
+    fact: 'Home to hundreds of traditional wooden fishing canoes operating alongside the industrial port.',
     source: 'Photograph: Pexels contributor 8613981',
     mediaId: 'tema-descent-fishing-boats-aerial-01',
   },
@@ -61,7 +61,7 @@ const LANDMARKS: readonly Landmark[] = [
     category: 'industry',
     categoryLabel: 'Industry',
     fact: 'Cement works and freight rail spurs in Tema’s heavy industrial area.',
-    source: 'Photograph: Kweku Pozybhle Directs, Pexels',
+    source: 'OpenStreetMap way 666646527 / Kweku Pozybhle Directs, Pexels',
     mediaId: 'tema-descent-industrial-ghacem-01',
   },
   {
@@ -70,7 +70,7 @@ const LANDMARKS: readonly Landmark[] = [
     category: 'civic-markets',
     categoryLabel: 'Civic & Markets',
     fact: 'Headquarters tower of the Ghana Ports and Harbours Authority framed by tree-lined avenues and adjacent logistics corridors.',
-    source: 'Photograph: Kweku Pozybhle Directs, Pexels',
+    source: 'Kweku Pozybhle Directs, Pexels',
     mediaId: 'tema-descent-cityscape-gpha-01',
   },
   {
@@ -108,11 +108,11 @@ export default function LandmarksPage() {
       <section className="mx-auto max-w-[1480px] px-5 pt-16 sm:px-10">
         <EditorialLabel prefix="line">Places that define Tema</EditorialLabel>
         <h1 className="type-chapter mt-5">
-          The <span className="type-editorial normal-case italic">Landmarks</span>
+          The <span className="type-editorial normal-case italic text-[#19D8F2]">Landmarks</span>
         </h1>
         <p className="type-body-lead mt-6 max-w-2xl text-[#7892A8]">
-          {LANDMARKS.length} documented landmarks backed by confirmed photography. More are added as
-          each place is verified against a citable source.
+          {LANDMARKS.length} documented landmarks backed by verified local photography. More are
+          added as each place is confirmed against a citable source.
         </p>
 
         <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -151,27 +151,38 @@ export default function LandmarksPage() {
         </div>
       </section>
 
-      <section className="mx-auto mt-12 grid max-w-[1480px] gap-10 px-5 sm:px-10 md:grid-cols-2">
-        {visible.map((landmark) => (
-          <article key={landmark.id}>
-            <DocumentaryImage
-              asset={getMediaById(landmark.mediaId)}
-              treatment="architectural-frame"
-              frameClassName="aspect-[3/2]"
-              showAttributionBar
-            />
-            <div className="mt-5 flex items-baseline justify-between gap-3">
-              <h2 className="font-display text-2xl font-bold uppercase tracking-tight">
-                {landmark.name}
-              </h2>
-              <span className="shrink-0 font-mono text-[9px] uppercase tracking-[0.2em] text-[#19D8F2]">
-                {landmark.categoryLabel}
-              </span>
+      <section className="mx-auto mt-12 grid max-w-[1480px] gap-10 px-5 pb-12 sm:px-10 md:grid-cols-2">
+        {visible.map((landmark, idx) => (
+          <article
+            key={landmark.id}
+            className={`group overflow-hidden border border-[#7892A8]/16 bg-[#081522]/35 transition-colors hover:border-[#19D8F2]/45 ${
+              idx === 0 && filter === 'all' ? 'md:col-span-2' : ''
+            }`}
+          >
+            <div className="overflow-hidden">
+              <DocumentaryImage
+                asset={getMediaById(landmark.mediaId)}
+                treatment="architectural-frame"
+                frameClassName={`${
+                  idx === 0 && filter === 'all' ? 'aspect-[21/9]' : 'aspect-[3/2]'
+                } transition-transform duration-700 group-hover:scale-105`}
+                showAttributionBar
+              />
             </div>
-            <p className="type-body mt-2 text-[#7892A8]">{landmark.fact}</p>
-            <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.2em] text-[#7892A8]">
-              Source · {landmark.source}
-            </p>
+            <div className="p-6">
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 className="font-display text-2xl font-bold uppercase tracking-tight text-[#EAF4FA] transition-colors group-hover:text-[#19D8F2]">
+                  {landmark.name}
+                </h2>
+                <span className="shrink-0 font-mono text-[9px] uppercase tracking-[0.2em] text-[#19D8F2]">
+                  {landmark.categoryLabel}
+                </span>
+              </div>
+              <p className="type-body mt-2 text-[#7892A8]">{landmark.fact}</p>
+              <p className="mt-3 font-mono text-[9px] uppercase tracking-[0.2em] text-[#7892A8]/85">
+                Source · {landmark.source}
+              </p>
+            </div>
           </article>
         ))}
       </section>
