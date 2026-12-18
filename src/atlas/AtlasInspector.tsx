@@ -1,19 +1,25 @@
-import { useState } from 'react';
-import { Check, Copy, ExternalLink, MapPin, Navigation, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Check, Compass, Copy, ExternalLink, MapPin, Navigation, X } from 'lucide-react';
 import { getMediaById } from '@/data/media/media.registry';
 import { formatVerificationBadge } from '@/utils/verification';
 import {
   LANDMARK_MEDIA_MAP,
   POI_CATEGORY_MAP,
+  findNearbyLocations,
+  formatDistance,
   formatMeridianOffset,
   type AtlasSelection,
+  type NearbyLocation,
 } from './atlasConfig';
 
 interface AtlasInspectorProps {
   isLight: boolean;
   selection: AtlasSelection;
   onClose: () => void;
+  onSelectTown: (townId: string) => void;
   onSelectCommunity: (communityNumber: number) => void;
+  onSelectLandmark: (landmarkId: string) => void;
+  onSelectPoi: (poiId: string) => void;
   onRecenterSelection: () => void;
 }
 
@@ -21,14 +27,27 @@ export function AtlasInspector({
   isLight,
   selection,
   onClose,
+  onSelectTown,
   onSelectCommunity,
+  onSelectLandmark,
+  onSelectPoi,
   onRecenterSelection,
 }: AtlasInspectorProps) {
   const [copied, setCopied] = useState(false);
 
+  const coords = selection?.item.coordinates;
+
+  const nearby = useMemo(() => {
+    if (!selection || !coords) return [];
+    const excludeKey =
+      selection.kind === 'community'
+        ? `community:${selection.item.number}`
+        : `${selection.kind}:${selection.item.id}`;
+    return findNearbyLocations(coords.latitude, coords.longitude, excludeKey, 5);
+  }, [selection, coords]);
+
   if (!selection) return null;
 
-  const coords = selection.item.coordinates;
   const mediaAsset =
     selection.kind === 'landmark'
       ? getMediaById(LANDMARK_MEDIA_MAP[selection.item.id] ?? '')
@@ -42,6 +61,10 @@ export function AtlasInspector({
     ? `${coords.latitude.toFixed(5)}°N, ${Math.abs(coords.longitude).toFixed(5)}°${coords.longitude < 0 ? 'W' : 'E'}`
     : null;
 
+  const googleMapsUrl = coords
+    ? `https://www.google.com/maps/search/?api=1&query=${coords.latitude.toFixed(6)},${coords.longitude.toFixed(6)}`
+    : null;
+
   const copyCoords = async () => {
     if (!coords) return;
     try {
@@ -53,6 +76,13 @@ export function AtlasInspector({
     }
   };
 
+  const handleSelectNearby = (item: NearbyLocation) => {
+    if (item.kind === 'town') onSelectTown(item.id);
+    else if (item.kind === 'community' && item.communityNumber) onSelectCommunity(item.communityNumber);
+    else if (item.kind === 'landmark') onSelectLandmark(item.id);
+    else if (item.kind === 'poi') onSelectPoi(item.id);
+  };
+
   const panelSurface = isLight
     ? 'border-[#141210]/14 bg-[#F4EFE6]/92 text-[#141210]'
     : 'border-[#F4EFE6]/14 bg-[#0D0C0A]/90 text-[#F4EFE6]';
@@ -60,6 +90,7 @@ export function AtlasInspector({
   const divider = isLight ? 'border-[#141210]/10' : 'border-[#F4EFE6]/10';
   const accentText = isLight ? 'text-[#C85A32]' : 'text-[#D4A359]';
   const cardBg = isLight ? 'bg-[#E7DFD1]/60' : 'bg-[#161411]';
+  const hoverRow = isLight ? 'hover:bg-[#141210]/6' : 'hover:bg-[#F4EFE6]/7';
 
   return (
     <aside
@@ -155,7 +186,7 @@ export function AtlasInspector({
                   `OpenStreetMap location reference for ${selection.item.name}.`}
         </p>
 
-        {/* Coordinates Box */}
+        {/* Coordinates & Quick Actions */}
         {coords && coordString && (
           <div className={`mt-4 rounded-xl border p-3.5 ${divider} ${cardBg}`}>
             <div className="flex items-center justify-between gap-2">
@@ -183,6 +214,19 @@ export function AtlasInspector({
                     <Copy className="h-3 w-3" />
                   )}
                 </button>
+                {googleMapsUrl && (
+                  <a
+                    href={googleMapsUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    title="Open in Google Maps"
+                    aria-label="Open in Google Maps"
+                    className={`flex h-7 items-center gap-1 rounded-lg border px-2 font-mono-ed text-[9px] uppercase tracking-[0.12em] transition-colors ${divider} ${accentText}`}
+                  >
+                    <Compass className="h-3 w-3" />
+                    <span>Maps</span>
+                  </a>
+                )}
               </div>
             </div>
             {coords.accuracyNote && (
@@ -193,31 +237,41 @@ export function AtlasInspector({
           </div>
         )}
 
-        {/* Community-specific: Closest Neighbour Hops */}
-        {selection.kind === 'community' &&
-          selection.item.neighbouringCommunityNumbers.length > 0 && (
-            <div className={`mt-4 border-t pt-4 ${divider}`}>
-              <p className={`font-mono-ed text-[9px] uppercase tracking-[0.18em] ${subtleText}`}>
-                Closest Districts (click to fly)
-              </p>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {selection.item.neighbouringCommunityNumbers.map((num) => (
+        {/* Live Near Here Proximity Explorer */}
+        {nearby.length > 0 && (
+          <div className={`mt-4 border-t pt-4 ${divider}`}>
+            <p className={`font-mono-ed text-[9px] uppercase tracking-[0.18em] ${subtleText}`}>
+              Near Here (click to fly)
+            </p>
+            <ul className="mt-2 space-y-1">
+              {nearby.map((item) => (
+                <li key={item.key}>
                   <button
-                    key={num}
                     type="button"
-                    onClick={() => onSelectCommunity(num)}
-                    className={`cursor-pointer rounded-full border px-2.5 py-1 font-mono-ed text-[9px] uppercase tracking-[0.14em] transition-colors ${divider} ${
-                      isLight
-                        ? 'hover:border-[#C85A32] hover:bg-[#C85A32] hover:text-[#F4EFE6]'
-                        : 'hover:border-[#D4A359] hover:bg-[#D4A359] hover:text-[#0D0C0A]'
-                    }`}
+                    onClick={() => handleSelectNearby(item)}
+                    className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left transition-colors ${hoverRow}`}
                   >
-                    C{num}
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span
+                        className="h-2 w-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: item.color }}
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate text-[11px] font-medium">{item.name}</p>
+                        <p className={`truncate font-mono-ed text-[9px] ${subtleText}`}>
+                          {item.subtitle}
+                        </p>
+                      </div>
+                    </div>
+                    <span className={`shrink-0 font-mono-ed text-[9px] ${accentText}`}>
+                      {formatDistance(item.distanceKm)}
+                    </span>
                   </button>
-                ))}
-              </div>
-            </div>
-          )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {/* Provenance Sources */}
         {selection.item.sources.length > 0 && (

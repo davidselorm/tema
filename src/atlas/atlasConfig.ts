@@ -98,6 +98,123 @@ export interface CameraTelemetry {
   pitch: number;
 }
 
+export interface MeasurePoint {
+  latitude: number;
+  longitude: number;
+}
+
+export interface NearbyLocation {
+  key: string;
+  kind: 'town' | 'community' | 'landmark' | 'poi';
+  id: string;
+  communityNumber?: number;
+  name: string;
+  subtitle: string;
+  color: string;
+  distanceKm: number;
+}
+
+export function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+export function formatDistance(km: number): string {
+  if (km < 1) return `${Math.round(km * 1000)} m`;
+  return `${km.toFixed(2)} km`;
+}
+
+export function computeMeasurePathKm(points: readonly MeasurePoint[]): number {
+  let total = 0;
+  for (let i = 1; i < points.length; i++) {
+    total += haversineKm(
+      points[i - 1].latitude,
+      points[i - 1].longitude,
+      points[i].latitude,
+      points[i].longitude,
+    );
+  }
+  return total;
+}
+
+export function findNearbyLocations(
+  latitude: number,
+  longitude: number,
+  excludeKey: string,
+  limit = 5,
+): NearbyLocation[] {
+  const candidates: NearbyLocation[] = [];
+
+  for (const loc of GEO_LOCATIONS_REGISTRY) {
+    if (!loc.coordinates) continue;
+    const key = `landmark:${loc.id}`;
+    if (key === excludeKey) continue;
+    candidates.push({
+      key,
+      kind: 'landmark',
+      id: loc.id,
+      name: loc.name,
+      subtitle: 'Flagship Landmark',
+      color: '#C85A32',
+      distanceKm: haversineKm(latitude, longitude, loc.coordinates.latitude, loc.coordinates.longitude),
+    });
+  }
+
+  for (const town of TEMA_TOWNS_REGISTRY) {
+    const key = `town:${town.id}`;
+    if (key === excludeKey) continue;
+    candidates.push({
+      key,
+      kind: 'town',
+      id: town.id,
+      name: town.name,
+      subtitle: town.municipality,
+      color: '#0F766E',
+      distanceKm: haversineKm(latitude, longitude, town.coordinates.latitude, town.coordinates.longitude),
+    });
+  }
+
+  for (const c of COMMUNITIES_REGISTRY) {
+    if (!c.coordinates) continue;
+    const key = `community:${c.number}`;
+    if (key === excludeKey) continue;
+    candidates.push({
+      key,
+      kind: 'community',
+      id: String(c.number),
+      communityNumber: c.number,
+      name: c.name,
+      subtitle: `District ${String(c.number).padStart(2, '0')}`,
+      color: '#6E675C',
+      distanceKm: haversineKm(latitude, longitude, c.coordinates.latitude, c.coordinates.longitude),
+    });
+  }
+
+  for (const poi of TEMA_POIS_REGISTRY) {
+    const key = `poi:${poi.id}`;
+    if (key === excludeKey) continue;
+    const meta = POI_CATEGORY_MAP[poi.category];
+    candidates.push({
+      key,
+      kind: 'poi',
+      id: poi.id,
+      name: poi.name,
+      subtitle: meta.shortLabel,
+      color: meta.color,
+      distanceKm: haversineKm(latitude, longitude, poi.coordinates.latitude, poi.coordinates.longitude),
+    });
+  }
+
+  candidates.sort((a, b) => a.distanceKm - b.distanceKm);
+  return candidates.slice(0, limit);
+}
+
 export function formatMeridianOffset(latitude: number, longitude: number): string {
   const kmPerDegLng = 111.32 * Math.cos((latitude * Math.PI) / 180);
   const km = Math.abs(longitude) * kmPerDegLng;
@@ -123,6 +240,36 @@ export function buildMeridianLineGeoJson(): GeoJSON.FeatureCollection<GeoJSON.Li
       },
     ],
   };
+}
+
+export function buildMeasureGeoJson(
+  points: readonly MeasurePoint[],
+): GeoJSON.FeatureCollection<GeoJSON.LineString | GeoJSON.Point> {
+  const features: Array<GeoJSON.Feature<GeoJSON.LineString | GeoJSON.Point>> = [];
+
+  if (points.length >= 2) {
+    features.push({
+      type: 'Feature',
+      properties: { kind: 'line' },
+      geometry: {
+        type: 'LineString',
+        coordinates: points.map((p) => [p.longitude, p.latitude]),
+      },
+    });
+  }
+
+  points.forEach((p, idx) => {
+    features.push({
+      type: 'Feature',
+      properties: { kind: 'point', index: idx + 1 },
+      geometry: {
+        type: 'Point',
+        coordinates: [p.longitude, p.latitude],
+      },
+    });
+  });
+
+  return { type: 'FeatureCollection', features };
 }
 
 export function buildTownsGeoJson(): GeoJSON.FeatureCollection<GeoJSON.Point> {
@@ -205,6 +352,8 @@ export function buildPoisGeoJson(
         id: poi.id,
         name: poi.name,
         category: poi.category,
+        categoryLabel: POI_CATEGORY_MAP[poi.category].shortLabel,
+        area: poi.area,
         color: POI_CATEGORY_MAP[poi.category].color,
       },
       geometry: {

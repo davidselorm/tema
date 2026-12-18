@@ -9,14 +9,17 @@ import {
   INITIAL_CAMERA,
   buildCommunitiesGeoJson,
   buildLandmarksGeoJson,
+  buildMeasureGeoJson,
   buildMeridianLineGeoJson,
   buildPoisGeoJson,
   buildSelectionGeoJson,
   buildTownsGeoJson,
+  formatMeridianOffset,
   type AtlasLayers,
   type AtlasSelection,
   type BasemapId,
   type CameraTelemetry,
+  type MeasurePoint,
 } from './atlasConfig';
 
 export interface AtlasMapHandle {
@@ -33,6 +36,10 @@ interface AtlasMapProps {
   layers: AtlasLayers;
   poiCategoryFilter: PoiCategory | 'all';
   selection: AtlasSelection;
+  is3D: boolean;
+  measureMode: boolean;
+  measurePoints: readonly MeasurePoint[];
+  onAddMeasurePoint: (pt: MeasurePoint) => void;
   onSelectTown: (townId: string) => void;
   onSelectCommunity: (communityNumber: number) => void;
   onSelectLandmark: (landmarkId: string) => void;
@@ -46,6 +53,87 @@ const SRC_COMMUNITIES = 'tema-communities';
 const SRC_LANDMARKS = 'tema-landmarks';
 const SRC_POIS = 'tema-pois';
 const SRC_SELECTION = 'tema-selection';
+const SRC_MEASURE = 'tema-measure';
+const LAYER_3D_BUILDINGS = 'tema-3d-buildings';
+
+function buildTooltipNode(title: string, badge: string, meridianText: string): HTMLDivElement {
+  const wrap = document.createElement('div');
+  wrap.style.fontFamily = 'var(--font-body)';
+  wrap.style.maxWidth = '210px';
+
+  const badgeEl = document.createElement('div');
+  badgeEl.textContent = badge;
+  badgeEl.style.fontFamily = 'var(--font-mono)';
+  badgeEl.style.fontSize = '9px';
+  badgeEl.style.letterSpacing = '0.14em';
+  badgeEl.style.textTransform = 'uppercase';
+  badgeEl.style.color = '#D4A359';
+  wrap.appendChild(badgeEl);
+
+  const titleEl = document.createElement('div');
+  titleEl.textContent = title;
+  titleEl.style.fontSize = '12px';
+  titleEl.style.fontWeight = '600';
+  titleEl.style.marginTop = '2px';
+  titleEl.style.lineHeight = '1.25';
+  wrap.appendChild(titleEl);
+
+  const metaEl = document.createElement('div');
+  metaEl.textContent = meridianText;
+  metaEl.style.fontFamily = 'var(--font-mono)';
+  metaEl.style.fontSize = '9px';
+  metaEl.style.opacity = '0.68';
+  metaEl.style.marginTop = '3px';
+  wrap.appendChild(metaEl);
+
+  return wrap;
+}
+
+function mount3DBuildings(map: maplibregl.Map, isLightBasemap: boolean, visible: boolean) {
+  if (map.getLayer(LAYER_3D_BUILDINGS)) {
+    map.setLayoutProperty(LAYER_3D_BUILDINGS, 'visibility', visible ? 'visible' : 'none');
+    return;
+  }
+  const style = map.getStyle();
+  if (!style?.sources || !style.sources['openmaptiles']) return;
+
+  // Insert 3D buildings beneath the first symbol label layer for crisp cartographic legibility
+  const labelLayerId = style.layers?.find(
+    (layer) => layer.type === 'symbol' && (layer.layout as Record<string, unknown> | undefined)?.['text-field'],
+  )?.id;
+
+  try {
+    map.addLayer(
+      {
+        id: LAYER_3D_BUILDINGS,
+        source: 'openmaptiles',
+        'source-layer': 'building',
+        type: 'fill-extrusion',
+        minzoom: 13.5,
+        layout: {
+          visibility: visible ? 'visible' : 'none',
+        },
+        paint: {
+          'fill-extrusion-color': isLightBasemap ? '#D8CFC2' : '#26231F',
+          'fill-extrusion-height': [
+            'interpolate',
+            ['linear'],
+            ['zoom'],
+            13.5,
+            0,
+            14.2,
+            ['coalesce', ['get', 'render_height'], 12],
+          ],
+          'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
+          'fill-extrusion-opacity': isLightBasemap ? 0.68 : 0.72,
+        },
+      },
+      labelLayerId,
+    );
+  } catch {
+    // Gracefully skip if basemap style doesn't expose building layer
+  }
+}
 
 function mountTemaLayers(
   map: maplibregl.Map,
@@ -53,7 +141,12 @@ function mountTemaLayers(
   layers: AtlasLayers,
   poiCategoryFilter: PoiCategory | 'all',
   selection: AtlasSelection,
+  measurePoints: readonly MeasurePoint[],
+  is3D: boolean,
 ) {
+  // 0. 3D Building Extrusions (when supported by vector basemap)
+  mount3DBuildings(map, isLightBasemap, is3D);
+
   // 1. Prime Meridian 0° Line
   if (!map.getSource(SRC_MERIDIAN)) {
     map.addSource(SRC_MERIDIAN, {
@@ -165,7 +258,7 @@ function mountTemaLayers(
     });
   }
 
-  // 4. Greater Tema Towns & Enclaves (26 towns: Tema Newtown, Michel Camp, Ashaiman, Sakumono, Kpone, Lashibi, etc.)
+  // 4. Greater Tema Towns & Enclaves (26 towns)
   if (!map.getSource(SRC_TOWNS)) {
     map.addSource(SRC_TOWNS, {
       type: 'geojson',
@@ -332,6 +425,41 @@ function mountTemaLayers(
       },
     });
   }
+
+  // 7. Interactive Distance Measurement Layer
+  if (!map.getSource(SRC_MEASURE)) {
+    map.addSource(SRC_MEASURE, {
+      type: 'geojson',
+      data: buildMeasureGeoJson(measurePoints),
+    });
+  }
+  if (!map.getLayer('measure-line')) {
+    map.addLayer({
+      id: 'measure-line',
+      type: 'line',
+      source: SRC_MEASURE,
+      filter: ['==', ['get', 'kind'], 'line'],
+      paint: {
+        'line-color': '#E11D48',
+        'line-width': 2.5,
+        'line-dasharray': [3, 2],
+      },
+    });
+  }
+  if (!map.getLayer('measure-points')) {
+    map.addLayer({
+      id: 'measure-points',
+      type: 'circle',
+      source: SRC_MEASURE,
+      filter: ['==', ['get', 'kind'], 'point'],
+      paint: {
+        'circle-radius': 5.5,
+        'circle-color': '#F4EFE6',
+        'circle-stroke-width': 2.5,
+        'circle-stroke-color': '#E11D48',
+      },
+    });
+  }
 }
 
 export const AtlasMap = forwardRef<AtlasMapHandle, AtlasMapProps>(function AtlasMap(
@@ -340,6 +468,10 @@ export const AtlasMap = forwardRef<AtlasMapHandle, AtlasMapProps>(function Atlas
     layers,
     poiCategoryFilter,
     selection,
+    is3D,
+    measureMode,
+    measurePoints,
+    onAddMeasurePoint,
     onSelectTown,
     onSelectCommunity,
     onSelectLandmark,
@@ -350,6 +482,7 @@ export const AtlasMap = forwardRef<AtlasMapHandle, AtlasMapProps>(function Atlas
 ) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
+  const popupRef = useRef<maplibregl.Popup | null>(null);
   const capabilities = useDeviceStore((state) => state.capabilities);
   const [initFailed, setInitFailed] = useState(false);
 
@@ -357,6 +490,10 @@ export const AtlasMap = forwardRef<AtlasMapHandle, AtlasMapProps>(function Atlas
   const poiCategoryRef = useRef(poiCategoryFilter);
   const selectionRef = useRef(selection);
   const basemapRef = useRef(basemap);
+  const is3DRef = useRef(is3D);
+  const measureModeRef = useRef(measureMode);
+  const measurePointsRef = useRef(measurePoints);
+  const addMeasurePointRef = useRef(onAddMeasurePoint);
   const selectTownRef = useRef(onSelectTown);
   const selectCommunityRef = useRef(onSelectCommunity);
   const selectLandmarkRef = useRef(onSelectLandmark);
@@ -366,6 +503,10 @@ export const AtlasMap = forwardRef<AtlasMapHandle, AtlasMapProps>(function Atlas
   layersRef.current = layers;
   poiCategoryRef.current = poiCategoryFilter;
   selectionRef.current = selection;
+  is3DRef.current = is3D;
+  measureModeRef.current = measureMode;
+  measurePointsRef.current = measurePoints;
+  addMeasurePointRef.current = onAddMeasurePoint;
   selectTownRef.current = onSelectTown;
   selectCommunityRef.current = onSelectCommunity;
   selectLandmarkRef.current = onSelectLandmark;
@@ -431,6 +572,15 @@ export const AtlasMap = forwardRef<AtlasMapHandle, AtlasMapProps>(function Atlas
 
     mapRef.current = map;
     map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left');
+    map.addControl(new maplibregl.ScaleControl({ maxWidth: 110, unit: 'metric' }), 'bottom-left');
+
+    const hoverPopup = new maplibregl.Popup({
+      closeButton: false,
+      closeOnClick: false,
+      offset: 14,
+      className: 'atlas-hover-popup',
+    });
+    popupRef.current = hoverPopup;
 
     const attachLayers = () => {
       const currentBasemap =
@@ -441,36 +591,80 @@ export const AtlasMap = forwardRef<AtlasMapHandle, AtlasMapProps>(function Atlas
         layersRef.current,
         poiCategoryRef.current,
         selectionRef.current,
+        measurePointsRef.current,
+        is3DRef.current,
       );
     };
 
     map.on('style.load', attachLayers);
 
+    // Click to add distance waypoint when measure mode is active
+    map.on('click', (event) => {
+      if (!measureModeRef.current) return;
+      addMeasurePointRef.current({
+        latitude: event.lngLat.lat,
+        longitude: event.lngLat.lng,
+      });
+    });
+
     map.on('click', 'landmark-dot', (event) => {
+      if (measureModeRef.current) return;
       const id = String(event.features?.[0]?.properties?.id ?? '');
       if (id) selectLandmarkRef.current(id);
     });
     map.on('click', 'town-dot', (event) => {
+      if (measureModeRef.current) return;
       const id = String(event.features?.[0]?.properties?.id ?? '');
       if (id) selectTownRef.current(id);
     });
     map.on('click', 'community-dot', (event) => {
+      if (measureModeRef.current) return;
       const num = Number(event.features?.[0]?.properties?.number);
       if (num) selectCommunityRef.current(num);
     });
     map.on('click', 'poi-dot', (event) => {
+      if (measureModeRef.current) return;
       const id = String(event.features?.[0]?.properties?.id ?? '');
       if (id) selectPoiRef.current(id);
     });
 
-    ['landmark-dot', 'town-dot', 'community-dot', 'poi-dot'].forEach((layerId) => {
-      map.on('mouseenter', layerId, () => {
+    // Rich interactive hover tooltips across all pin layers
+    const bindHover = (
+      layerId: string,
+      extract: (props: Record<string, unknown>) => { title: string; badge: string },
+    ) => {
+      map.on('mouseenter', layerId, (event) => {
+        if (measureModeRef.current) return;
         map.getCanvas().style.cursor = 'pointer';
+        const feat = event.features?.[0];
+        if (!feat || feat.geometry.type !== 'Point') return;
+        const [lng, lat] = feat.geometry.coordinates;
+        const { title, badge } = extract((feat.properties ?? {}) as Record<string, unknown>);
+        const node = buildTooltipNode(title, badge, formatMeridianOffset(lat, lng));
+        hoverPopup.setLngLat([lng, lat]).setDOMContent(node).addTo(map);
       });
       map.on('mouseleave', layerId, () => {
-        map.getCanvas().style.cursor = '';
+        map.getCanvas().style.cursor = measureModeRef.current ? 'crosshair' : '';
+        hoverPopup.remove();
       });
-    });
+    };
+
+    bindHover('landmark-dot', (p) => ({
+      title: String(p.name ?? ''),
+      badge: 'Flagship Landmark',
+    }));
+    bindHover('town-dot', (p) => ({
+      title: String(p.name ?? ''),
+      badge: `Town · ${String(p.municipality ?? 'Greater Tema')}`,
+    }));
+    bindHover('community-dot', (p) => ({
+      title: String(p.name ?? ''),
+      badge: `Planned District ${String(p.number ?? '')}`,
+    }));
+    bindHover('poi-dot', (p) => ({
+      title: String(p.name ?? ''),
+      badge: `${String(p.categoryLabel ?? 'Place')} · ${String(p.area ?? 'Tema')}`,
+    }));
 
     const emitCamera = () => {
       const c = map.getCenter();
@@ -495,6 +689,7 @@ export const AtlasMap = forwardRef<AtlasMapHandle, AtlasMapProps>(function Atlas
     });
 
     return () => {
+      hoverPopup.remove();
       map.remove();
       mapRef.current = null;
     };
@@ -510,6 +705,23 @@ export const AtlasMap = forwardRef<AtlasMapHandle, AtlasMapProps>(function Atlas
       map.setStyle(opt.styleUrl);
     }
   }, [basemap]);
+
+  // Sync cursor & popup when entering/exiting measure mode
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    map.getCanvas().style.cursor = measureMode ? 'crosshair' : '';
+    if (measureMode) popupRef.current?.remove();
+  }, [measureMode]);
+
+  // Sync 3D building extrusions
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !map.isStyleLoaded()) return;
+    const currentBasemap =
+      BASEMAP_OPTIONS.find((opt) => opt.id === basemapRef.current) ?? BASEMAP_OPTIONS[0];
+    mount3DBuildings(map, currentBasemap.theme === 'light', is3D);
+  }, [is3D]);
 
   // Sync layer visibility toggles
   useEffect(() => {
@@ -545,6 +757,14 @@ export const AtlasMap = forwardRef<AtlasMapHandle, AtlasMapProps>(function Atlas
     const source = map.getSource(SRC_SELECTION) as maplibregl.GeoJSONSource | undefined;
     source?.setData(buildSelectionGeoJson(selection));
   }, [selection]);
+
+  // Sync distance measurement vector geometry
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !map.isStyleLoaded()) return;
+    const source = map.getSource(SRC_MEASURE) as maplibregl.GeoJSONSource | undefined;
+    source?.setData(buildMeasureGeoJson(measurePoints));
+  }, [measurePoints]);
 
   if (!capabilities.hasWebGL || initFailed) {
     return (

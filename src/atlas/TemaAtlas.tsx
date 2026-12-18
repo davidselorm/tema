@@ -2,10 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Compass,
   Layers,
+  LocateFixed,
   Minus,
   PanelLeftOpen,
   Plus,
   RotateCcw,
+  Ruler,
+  Trash2,
+  Undo2,
+  X,
 } from 'lucide-react';
 import { COMMUNITIES_REGISTRY } from '@/data/communities/communities.registry';
 import { GEO_LOCATIONS_REGISTRY } from '@/data/geography/locations.registry';
@@ -17,10 +22,13 @@ import { AtlasInspector } from './AtlasInspector';
 import {
   BASEMAP_OPTIONS,
   INITIAL_CAMERA,
+  computeMeasurePathKm,
+  formatDistance,
   type AtlasLayers,
   type AtlasSelection,
   type BasemapId,
   type CameraTelemetry,
+  type MeasurePoint,
 } from './atlasConfig';
 
 function formatAccraTime(): string {
@@ -53,6 +61,9 @@ export function TemaAtlas() {
   const [poiCategoryFilter, setPoiCategoryFilter] = useState<PoiCategory | 'all'>('all');
   const [selection, setSelection] = useState<AtlasSelection>(null);
   const [is3D, setIs3D] = useState(false);
+  const [measureMode, setMeasureMode] = useState(false);
+  const [measurePoints, setMeasurePoints] = useState<MeasurePoint[]>([]);
+  const [gpsStatus, setGpsStatus] = useState<string | null>(null);
   const [gmtTime, setGmtTime] = useState(() => formatAccraTime());
   const [telemetry, setTelemetry] = useState<CameraTelemetry>({
     latitude: INITIAL_CAMERA.latitude,
@@ -67,6 +78,7 @@ export function TemaAtlas() {
     [basemap],
   );
   const isLight = activeBasemap.theme === 'light';
+  const measureKm = useMemo(() => computeMeasurePathKm(measurePoints), [measurePoints]);
 
   useEffect(() => {
     document.title = 'TEMA ATLAS — Meridian 0°';
@@ -129,6 +141,38 @@ export function TemaAtlas() {
     });
   }, []);
 
+  const handleToggleMeasure = useCallback(() => {
+    setMeasureMode((prev) => {
+      const next = !prev;
+      if (!next) setMeasurePoints([]);
+      return next;
+    });
+  }, []);
+
+  const handleAddMeasurePoint = useCallback((pt: MeasurePoint) => {
+    setMeasurePoints((prev) => [...prev, pt]);
+  }, []);
+
+  const handleLocateMe = useCallback(() => {
+    if (!('geolocation' in navigator)) {
+      setGpsStatus('Geolocation unavailable in this browser');
+      window.setTimeout(() => setGpsStatus(null), 2600);
+      return;
+    }
+    setGpsStatus('Locating…');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setGpsStatus(null);
+        mapHandleRef.current?.flyTo(pos.coords.longitude, pos.coords.latitude, 15.0, 42);
+      },
+      () => {
+        setGpsStatus('Location access denied');
+        window.setTimeout(() => setGpsStatus(null), 2600);
+      },
+      { enableHighAccuracy: true, timeout: 8000 },
+    );
+  }, []);
+
   const handleRecenterSelection = useCallback(() => {
     const coords = selection?.item.coordinates;
     if (coords) {
@@ -144,13 +188,21 @@ export function TemaAtlas() {
       ) {
         return;
       }
-      if (event.key === 'Escape') setSelection(null);
+      if (event.key === 'Escape') {
+        if (measureMode) {
+          setMeasureMode(false);
+          setMeasurePoints([]);
+        } else {
+          setSelection(null);
+        }
+      }
       if (event.key === 'r' || event.key === 'R') handleResetOverview();
       if (event.key === '3') handleToggle3D();
+      if (event.key === 'm' || event.key === 'M') handleToggleMeasure();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleResetOverview, handleToggle3D]);
+  }, [handleResetOverview, handleToggle3D, handleToggleMeasure, measureMode]);
 
   const pillSurface = isLight
     ? 'border-[#141210]/14 bg-[#F4EFE6]/90 text-[#141210]'
@@ -166,6 +218,10 @@ export function TemaAtlas() {
         layers={layers}
         poiCategoryFilter={poiCategoryFilter}
         selection={selection}
+        is3D={is3D}
+        measureMode={measureMode}
+        measurePoints={measurePoints}
+        onAddMeasurePoint={handleAddMeasurePoint}
         onSelectTown={handleSelectTown}
         onSelectCommunity={handleSelectCommunity}
         onSelectLandmark={handleSelectLandmark}
@@ -201,6 +257,60 @@ export function TemaAtlas() {
         onSelectLandmark={handleSelectLandmark}
         onSelectPoi={handleSelectPoi}
       />
+
+      {/* Active Distance Measure HUD Banner */}
+      {measureMode && (
+        <div
+          className={`absolute left-1/2 top-16 z-30 flex -translate-x-1/2 items-center gap-2.5 rounded-full border px-4 py-2 shadow-xl backdrop-blur-xl sm:top-4 ${pillSurface}`}
+        >
+          <Ruler className="h-3.5 w-3.5 text-[#E11D48]" />
+          <span className="font-mono-ed text-[10px] uppercase tracking-[0.14em]">
+            {measurePoints.length < 2
+              ? 'Click map points to measure'
+              : `${formatDistance(measureKm)} (${measurePoints.length} pts)`}
+          </span>
+          {measurePoints.length > 0 && (
+            <>
+              <button
+                type="button"
+                onClick={() => setMeasurePoints((prev) => prev.slice(0, -1))}
+                title="Undo last point"
+                aria-label="Undo last point"
+                className="cursor-pointer rounded-full p-1 transition-colors hover:text-[#E11D48]"
+              >
+                <Undo2 className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setMeasurePoints([])}
+                title="Clear measurement"
+                aria-label="Clear measurement"
+                className="cursor-pointer rounded-full p-1 transition-colors hover:text-[#E11D48]"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            onClick={handleToggleMeasure}
+            title="Exit measure mode (Esc)"
+            aria-label="Exit measure mode"
+            className="cursor-pointer rounded-full p-1 transition-colors hover:text-[#E11D48]"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* GPS Status Toast */}
+      {gpsStatus && (
+        <div
+          className={`absolute bottom-14 left-1/2 z-30 -translate-x-1/2 rounded-full border px-3.5 py-1.5 font-mono-ed text-[10px] uppercase tracking-[0.14em] shadow-lg backdrop-blur-xl ${pillSurface}`}
+        >
+          {gpsStatus}
+        </div>
+      )}
 
       {/* Top-Right Floating Basemap & Layer Strip */}
       <div className="absolute right-3 top-3 z-20 flex flex-wrap items-center justify-end gap-2 sm:right-4 sm:top-4">
@@ -276,14 +386,38 @@ export function TemaAtlas() {
         isLight={isLight}
         selection={selection}
         onClose={() => setSelection(null)}
+        onSelectTown={handleSelectTown}
         onSelectCommunity={handleSelectCommunity}
+        onSelectLandmark={handleSelectLandmark}
+        onSelectPoi={handleSelectPoi}
         onRecenterSelection={handleRecenterSelection}
       />
 
-      {/* Bottom-Right Tactile Camera Controls */}
+      {/* Bottom-Right Tactile Camera & Tool Controls */}
       <div
         className={`absolute bottom-14 right-3 z-20 flex flex-col overflow-hidden rounded-2xl border shadow-xl backdrop-blur-xl sm:bottom-4 sm:right-4 ${pillSurface}`}
       >
+        <button
+          type="button"
+          onClick={handleLocateMe}
+          title="My Location"
+          aria-label="Center on my location"
+          className="flex h-9 w-9 cursor-pointer items-center justify-center border-b border-current/10 transition-colors hover:text-[#C85A32]"
+        >
+          <LocateFixed className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
+          onClick={handleToggleMeasure}
+          title="Measure Distance (M)"
+          aria-label="Toggle distance measurement tool"
+          aria-pressed={measureMode}
+          className={`flex h-9 w-9 cursor-pointer items-center justify-center border-b border-current/10 transition-colors ${
+            measureMode ? 'bg-[#E11D48] text-[#F4EFE6]' : 'hover:text-[#C85A32]'
+          }`}
+        >
+          <Ruler className="h-4 w-4" />
+        </button>
         <button
           type="button"
           onClick={() => mapHandleRef.current?.resetNorth()}
@@ -299,8 +433,8 @@ export function TemaAtlas() {
         <button
           type="button"
           onClick={handleToggle3D}
-          title="Toggle 2D / 3D Tilt (3)"
-          aria-label="Toggle 3D tilt"
+          title="Toggle 2D / 3D Buildings & Tilt (3)"
+          aria-label="Toggle 3D buildings and tilt"
           className={`flex h-9 w-9 cursor-pointer items-center justify-center border-b border-current/10 font-mono-ed text-[9px] font-semibold transition-colors ${
             is3D ? 'text-[#C85A32]' : 'hover:text-[#C85A32]'
           }`}
