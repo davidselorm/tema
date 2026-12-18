@@ -5,7 +5,7 @@ import { GEO_LOCATIONS_REGISTRY } from '@/data/geography/locations.registry';
 import { formatMeridianOffset, type AtlasSelection } from './atlasConfig';
 
 type DirectoryTab = 'all' | 'districts' | 'landmarks';
-type StatusFilter = 'all' | 'verified' | 'pending';
+type HemisphereFilter = 'all' | 'west' | 'east';
 
 interface AtlasDirectoryProps {
   isLight: boolean;
@@ -25,7 +25,7 @@ export function AtlasDirectory({
   onSelectLandmark,
 }: AtlasDirectoryProps) {
   const [tab, setTab] = useState<DirectoryTab>('all');
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [hemisphere, setHemisphere] = useState<HemisphereFilter>('all');
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -49,28 +49,28 @@ export function AtlasDirectory({
     if (tab === 'districts') return [];
     const q = query.trim().toLowerCase();
     return GEO_LOCATIONS_REGISTRY.filter((loc) => {
-      const isVerified = loc.coordinates?.verificationStatus === 'verified';
-      if (statusFilter === 'verified' && !isVerified) return false;
-      if (statusFilter === 'pending' && isVerified) return false;
+      const lng = loc.coordinates?.longitude ?? 0;
+      if (hemisphere === 'west' && lng >= 0) return false;
+      if (hemisphere === 'east' && lng < 0) return false;
       if (!q) return true;
       return (
         loc.name.toLowerCase().includes(q) ||
         (loc.municipalityDistinctionNote ?? '').toLowerCase().includes(q)
       );
     });
-  }, [tab, statusFilter, query]);
+  }, [tab, hemisphere, query]);
 
   const filteredCommunities = useMemo(() => {
     if (tab === 'landmarks') return [];
     const q = query.trim().toLowerCase();
     return COMMUNITIES_REGISTRY.filter((c) => {
-      const isVerified = c.coordinates?.verificationStatus === 'verified';
-      if (statusFilter === 'verified' && !isVerified) return false;
-      if (statusFilter === 'pending' && isVerified) return false;
+      const lng = c.coordinates?.longitude ?? 0;
+      if (hemisphere === 'west' && lng >= 0) return false;
+      if (hemisphere === 'east' && lng < 0) return false;
       if (!q) return true;
       return c.name.toLowerCase().includes(q) || String(c.number).includes(q);
     });
-  }, [tab, statusFilter, query]);
+  }, [tab, hemisphere, query]);
 
   if (!isOpen) return null;
 
@@ -184,21 +184,21 @@ export function AtlasDirectory({
           ))}
         </div>
 
-        {/* Status Filter Pills */}
+        {/* Prime Meridian Hemisphere Filter Pills */}
         <div className="mt-2.5 flex items-center gap-1.5">
           {(
             [
-              { id: 'all', label: 'All status' },
-              { id: 'verified', label: 'Verified' },
-              { id: 'pending', label: 'Approx / Pending' },
+              { id: 'all', label: 'All 30 Verified' },
+              { id: 'west', label: 'West of 0°' },
+              { id: 'east', label: 'East of 0°' },
             ] as const
           ).map((f) => (
             <button
               key={f.id}
               type="button"
-              onClick={() => setStatusFilter(f.id)}
+              onClick={() => setHemisphere(f.id)}
               className={`cursor-pointer rounded-full border px-2.5 py-0.5 font-mono-ed text-[9px] uppercase tracking-[0.14em] transition-colors ${
-                statusFilter === f.id
+                hemisphere === f.id
                   ? isLight
                     ? 'border-[#C85A32] bg-[#C85A32]/12 text-[#C85A32]'
                     : 'border-[#D4A359] bg-[#D4A359]/15 text-[#D4A359]'
@@ -223,7 +223,7 @@ export function AtlasDirectory({
               onClick={() => {
                 setQuery('');
                 setTab('all');
-                setStatusFilter('all');
+                setHemisphere('all');
               }}
               className={`mt-3 cursor-pointer font-mono-ed text-[10px] uppercase tracking-[0.18em] underline ${accentText}`}
             >

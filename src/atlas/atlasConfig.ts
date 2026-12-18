@@ -33,9 +33,9 @@ export const BASEMAP_OPTIONS: readonly BasemapOption[] = [
 ];
 
 export const INITIAL_CAMERA = {
-  longitude: -0.015,
-  latitude: 5.658,
-  zoom: 11.7,
+  longitude: -0.012,
+  latitude: 5.675,
+  zoom: 11.2,
   pitch: 0,
   bearing: 0,
 } as const;
