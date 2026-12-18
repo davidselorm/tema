@@ -12,6 +12,7 @@ import {
   buildMeridianLineGeoJson,
   buildPoisGeoJson,
   buildSelectionGeoJson,
+  buildTownsGeoJson,
   type AtlasLayers,
   type AtlasSelection,
   type BasemapId,
@@ -32,6 +33,7 @@ interface AtlasMapProps {
   layers: AtlasLayers;
   poiCategoryFilter: PoiCategory | 'all';
   selection: AtlasSelection;
+  onSelectTown: (townId: string) => void;
   onSelectCommunity: (communityNumber: number) => void;
   onSelectLandmark: (landmarkId: string) => void;
   onSelectPoi: (poiId: string) => void;
@@ -39,6 +41,7 @@ interface AtlasMapProps {
 }
 
 const SRC_MERIDIAN = 'tema-meridian';
+const SRC_TOWNS = 'tema-towns';
 const SRC_COMMUNITIES = 'tema-communities';
 const SRC_LANDMARKS = 'tema-landmarks';
 const SRC_POIS = 'tema-pois';
@@ -117,7 +120,7 @@ function mountTemaLayers(
     });
   }
 
-  // 3. Tema POIs (188 color-coded landmarks: schools, sports, hospitals, hotels, dining, parks, churches, civic)
+  // 3. Tema POIs (219 color-coded landmarks across 8 categories)
   if (!map.getSource(SRC_POIS)) {
     map.addSource(SRC_POIS, {
       type: 'geojson',
@@ -132,7 +135,7 @@ function mountTemaLayers(
       source: SRC_POIS,
       layout: { visibility: poiVis },
       paint: {
-        'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 3.8, 14, 6.2, 16, 8],
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 10.5, 3.6, 13.5, 6, 16, 8],
         'circle-color': ['get', 'color'],
         'circle-opacity': 0.92,
         'circle-stroke-width': 1.25,
@@ -162,7 +165,63 @@ function mountTemaLayers(
     });
   }
 
-  // 4. Communities Layer (26 planned districts)
+  // 4. Greater Tema Towns & Enclaves (26 towns: Tema Newtown, Michel Camp, Ashaiman, Sakumono, Kpone, Lashibi, etc.)
+  if (!map.getSource(SRC_TOWNS)) {
+    map.addSource(SRC_TOWNS, {
+      type: 'geojson',
+      data: buildTownsGeoJson(),
+    });
+  }
+  const townsVis = layers.towns ? 'visible' : 'none';
+  if (!map.getLayer('town-halo')) {
+    map.addLayer({
+      id: 'town-halo',
+      type: 'circle',
+      source: SRC_TOWNS,
+      layout: { visibility: townsVis },
+      paint: {
+        'circle-radius': 15,
+        'circle-color': isLightBasemap ? '#0F766E' : '#2DD4BF',
+        'circle-opacity': isLightBasemap ? 0.16 : 0.18,
+      },
+    });
+  }
+  if (!map.getLayer('town-dot')) {
+    map.addLayer({
+      id: 'town-dot',
+      type: 'circle',
+      source: SRC_TOWNS,
+      layout: { visibility: townsVis },
+      paint: {
+        'circle-radius': 6,
+        'circle-color': isLightBasemap ? '#0F766E' : '#2DD4BF',
+        'circle-stroke-width': 1.75,
+        'circle-stroke-color': isLightBasemap ? '#F4EFE6' : '#0D0C0A',
+      },
+    });
+  }
+  if (!map.getLayer('town-label')) {
+    map.addLayer({
+      id: 'town-label',
+      type: 'symbol',
+      source: SRC_TOWNS,
+      layout: {
+        visibility: townsVis,
+        'text-field': ['get', 'name'],
+        'text-font': ['Noto Sans Bold'],
+        'text-size': 11,
+        'text-offset': [0, 1.45],
+        'text-max-width': 12,
+      },
+      paint: {
+        'text-color': isLightBasemap ? '#0F766E' : '#5EEAD4',
+        'text-halo-color': isLightBasemap ? '#F4EFE6' : '#0D0C0A',
+        'text-halo-width': 1.9,
+      },
+    });
+  }
+
+  // 5. Communities Layer (26 planned districts)
   if (!map.getSource(SRC_COMMUNITIES)) {
     map.addSource(SRC_COMMUNITIES, {
       type: 'geojson',
@@ -218,7 +277,7 @@ function mountTemaLayers(
     });
   }
 
-  // 5. Flagship Landmarks Layer (Port, Lagoon, GHACEM, Fishing Harbour)
+  // 6. Flagship Landmarks Layer (Port, Lagoon, GHACEM, Fishing Harbour)
   if (!map.getSource(SRC_LANDMARKS)) {
     map.addSource(SRC_LANDMARKS, {
       type: 'geojson',
@@ -281,6 +340,7 @@ export const AtlasMap = forwardRef<AtlasMapHandle, AtlasMapProps>(function Atlas
     layers,
     poiCategoryFilter,
     selection,
+    onSelectTown,
     onSelectCommunity,
     onSelectLandmark,
     onSelectPoi,
@@ -297,6 +357,7 @@ export const AtlasMap = forwardRef<AtlasMapHandle, AtlasMapProps>(function Atlas
   const poiCategoryRef = useRef(poiCategoryFilter);
   const selectionRef = useRef(selection);
   const basemapRef = useRef(basemap);
+  const selectTownRef = useRef(onSelectTown);
   const selectCommunityRef = useRef(onSelectCommunity);
   const selectLandmarkRef = useRef(onSelectLandmark);
   const selectPoiRef = useRef(onSelectPoi);
@@ -305,6 +366,7 @@ export const AtlasMap = forwardRef<AtlasMapHandle, AtlasMapProps>(function Atlas
   layersRef.current = layers;
   poiCategoryRef.current = poiCategoryFilter;
   selectionRef.current = selection;
+  selectTownRef.current = onSelectTown;
   selectCommunityRef.current = onSelectCommunity;
   selectLandmarkRef.current = onSelectLandmark;
   selectPoiRef.current = onSelectPoi;
@@ -388,6 +450,10 @@ export const AtlasMap = forwardRef<AtlasMapHandle, AtlasMapProps>(function Atlas
       const id = String(event.features?.[0]?.properties?.id ?? '');
       if (id) selectLandmarkRef.current(id);
     });
+    map.on('click', 'town-dot', (event) => {
+      const id = String(event.features?.[0]?.properties?.id ?? '');
+      if (id) selectTownRef.current(id);
+    });
     map.on('click', 'community-dot', (event) => {
       const num = Number(event.features?.[0]?.properties?.number);
       if (num) selectCommunityRef.current(num);
@@ -397,7 +463,7 @@ export const AtlasMap = forwardRef<AtlasMapHandle, AtlasMapProps>(function Atlas
       if (id) selectPoiRef.current(id);
     });
 
-    ['landmark-dot', 'community-dot', 'poi-dot'].forEach((layerId) => {
+    ['landmark-dot', 'town-dot', 'community-dot', 'poi-dot'].forEach((layerId) => {
       map.on('mouseenter', layerId, () => {
         map.getCanvas().style.cursor = 'pointer';
       });
@@ -457,6 +523,7 @@ export const AtlasMap = forwardRef<AtlasMapHandle, AtlasMapProps>(function Atlas
       }
     };
 
+    setVis(['town-halo', 'town-dot', 'town-label'], layers.towns);
     setVis(['community-halo', 'community-dot', 'community-label'], layers.districts);
     setVis(['landmark-halo', 'landmark-dot', 'landmark-label'], layers.landmarks);
     setVis(['poi-dot', 'poi-label'], layers.pois);
@@ -481,11 +548,11 @@ export const AtlasMap = forwardRef<AtlasMapHandle, AtlasMapProps>(function Atlas
 
   if (!capabilities.hasWebGL || initFailed) {
     return (
-      <div className="flex h-full w-full items-center justify-center bg-[#0D0C0A] p-8">
-        <WebGLFallback context="Tema Interactive Atlas" />
+      <div className="flex h-full w-full items-center justify-center bg-[#0D0C0A] p-6">
+        <WebGLFallback />
       </div>
     );
   }
 
-  return <div ref={containerRef} className="h-full w-full" />;
+  return <div ref={containerRef} className="h-full w-full" aria-label="Interactive Tema Atlas" />;
 });

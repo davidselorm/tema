@@ -102,9 +102,11 @@ export function AtlasInspector({
               )}
               {selection.kind === 'community'
                 ? `District ${String(selection.item.number).padStart(2, '0')} of 26`
-                : selection.kind === 'poi'
-                  ? `${poiMeta?.label} · ${selection.item.area}`
-                  : 'Flagship Landmark'}
+                : selection.kind === 'town'
+                  ? `Greater Tema Town · ${selection.item.municipality}`
+                  : selection.kind === 'poi'
+                    ? `${poiMeta?.label} · ${selection.item.area}`
+                    : 'Flagship Landmark'}
             </p>
             <h2 className="font-serif-ed mt-1 text-3xl leading-[1.02]">
               {selection.item.name}
@@ -144,11 +146,13 @@ export function AtlasInspector({
         <p className={`mt-4 text-xs leading-relaxed ${subtleText}`}>
           {selection.kind === 'landmark'
             ? selection.item.municipalityDistinctionNote
-            : selection.kind === 'poi'
-              ? `Verified ${poiMeta?.label.toLowerCase()} location in ${selection.item.area}, Greater Tema.`
-              : selection.item.geographicalSummary?.value ??
-                coords?.accuracyNote ??
-                `OpenStreetMap location reference for ${selection.item.name}.`}
+            : selection.kind === 'town'
+              ? selection.item.summary
+              : selection.kind === 'poi'
+                ? `Verified ${poiMeta?.label.toLowerCase()} location in ${selection.item.area}, Greater Tema.`
+                : selection.item.geographicalSummary?.value ??
+                  coords?.accuracyNote ??
+                  `OpenStreetMap location reference for ${selection.item.name}.`}
         </p>
 
         {/* Coordinates Box */}

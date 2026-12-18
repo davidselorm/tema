@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, Compass, MapPin, Search, X } from 'lucide-react';
+import { Building2, ChevronLeft, Compass, MapPin, Search, X } from 'lucide-react';
 import { COMMUNITIES_REGISTRY } from '@/data/communities/communities.registry';
 import { GEO_LOCATIONS_REGISTRY } from '@/data/geography/locations.registry';
 import { TEMA_POIS_REGISTRY, type PoiCategory } from '@/data/geography/pois.registry';
+import { TEMA_TOWNS_REGISTRY } from '@/data/geography/towns.registry';
 import {
   POI_CATEGORIES,
   POI_CATEGORY_MAP,
@@ -10,7 +11,7 @@ import {
   type AtlasSelection,
 } from './atlasConfig';
 
-type DirectoryTab = 'places' | 'districts' | 'flagship';
+type DirectoryTab = 'places' | 'towns' | 'districts' | 'flagship';
 
 interface AtlasDirectoryProps {
   isLight: boolean;
@@ -19,6 +20,7 @@ interface AtlasDirectoryProps {
   poiCategoryFilter: PoiCategory | 'all';
   onChangePoiCategory: (category: PoiCategory | 'all') => void;
   selection: AtlasSelection;
+  onSelectTown: (townId: string) => void;
   onSelectCommunity: (communityNumber: number) => void;
   onSelectLandmark: (landmarkId: string) => void;
   onSelectPoi: (poiId: string) => void;
@@ -31,6 +33,7 @@ export function AtlasDirectory({
   poiCategoryFilter,
   onChangePoiCategory,
   selection,
+  onSelectTown,
   onSelectCommunity,
   onSelectLandmark,
   onSelectPoi,
@@ -55,6 +58,18 @@ export function AtlasDirectory({
   }, []);
 
   const trimmedQuery = query.trim().toLowerCase();
+
+  const filteredTowns = useMemo(() => {
+    if (tab !== 'towns' && !trimmedQuery) return [];
+    return TEMA_TOWNS_REGISTRY.filter((town) => {
+      if (!trimmedQuery) return true;
+      return (
+        town.name.toLowerCase().includes(trimmedQuery) ||
+        town.municipality.toLowerCase().includes(trimmedQuery) ||
+        town.summary.toLowerCase().includes(trimmedQuery)
+      );
+    });
+  }, [tab, trimmedQuery]);
 
   const filteredPois = useMemo(() => {
     if (tab !== 'places' && !trimmedQuery) return [];
@@ -96,16 +111,20 @@ export function AtlasDirectory({
   const subtleText = isLight ? 'text-[#6E675C]' : 'text-[#F4EFE6]/55';
   const divider = isLight ? 'border-[#141210]/10' : 'border-[#F4EFE6]/10';
   const accentText = isLight ? 'text-[#C85A32]' : 'text-[#D4A359]';
+  const townAccent = isLight ? 'text-[#0F766E]' : 'text-[#2DD4BF]';
   const activeRow = isLight ? 'bg-[#C85A32]/14 text-[#141210]' : 'bg-[#D4A359]/18 text-[#F4EFE6]';
   const hoverRow = isLight ? 'hover:bg-[#141210]/5' : 'hover:bg-[#F4EFE6]/6';
 
   const totalCount =
-    TEMA_POIS_REGISTRY.length + COMMUNITIES_REGISTRY.length + GEO_LOCATIONS_REGISTRY.length;
+    TEMA_POIS_REGISTRY.length +
+    TEMA_TOWNS_REGISTRY.length +
+    COMMUNITIES_REGISTRY.length +
+    GEO_LOCATIONS_REGISTRY.length;
 
   return (
     <aside
       aria-label="Tema Atlas Directory"
-      className={`absolute bottom-14 left-3 right-3 top-16 z-20 flex flex-col overflow-hidden rounded-2xl border shadow-2xl backdrop-blur-xl transition-colors sm:bottom-12 sm:left-4 sm:right-auto sm:top-4 sm:w-[362px] ${panelSurface}`}
+      className={`absolute bottom-14 left-3 right-3 top-16 z-20 flex flex-col overflow-hidden rounded-2xl border shadow-2xl backdrop-blur-xl transition-colors sm:bottom-12 sm:left-4 sm:right-auto sm:top-4 sm:w-[372px] ${panelSurface}`}
     >
       {/* Header */}
       <div className={`border-b p-4 ${divider}`}>
@@ -123,7 +142,7 @@ export function AtlasDirectory({
                 Tema Atlas
               </h1>
               <p className={`font-mono-ed text-[9px] uppercase tracking-[0.16em] ${accentText}`}>
-                {totalCount} Verified Locations · 0° Meridian
+                {totalCount} Verified Locations · Greater Tema
               </p>
             </div>
           </div>
@@ -146,7 +165,7 @@ export function AtlasDirectory({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search schools, courts, hospitals, hotels…"
+            placeholder="Search towns, schools, courts, hospitals…"
             aria-label="Search Tema Atlas"
             className={`w-full rounded-xl border py-2 pl-9 pr-10 font-mono-ed text-[11px] focus:outline-none ${
               isLight
@@ -172,16 +191,17 @@ export function AtlasDirectory({
           )}
         </label>
 
-        {/* Primary Tabs */}
+        {/* Primary Tabs (4-way: Places, Towns, Districts, Key) */}
         <div
-          className={`mt-3 grid grid-cols-3 rounded-xl border p-0.5 ${
+          className={`mt-3 grid grid-cols-4 rounded-xl border p-0.5 ${
             isLight ? 'border-[#141210]/10 bg-[#E7DFD1]/60' : 'border-[#F4EFE6]/10 bg-[#161411]'
           }`}
         >
           {(
             [
               { id: 'places', label: `Places (${TEMA_POIS_REGISTRY.length})` },
-              { id: 'districts', label: `Districts (${COMMUNITIES_REGISTRY.length})` },
+              { id: 'towns', label: `Towns (${TEMA_TOWNS_REGISTRY.length})` },
+              { id: 'districts', label: `C1–26` },
               { id: 'flagship', label: `Key (${GEO_LOCATIONS_REGISTRY.length})` },
             ] as const
           ).map((item) => (
@@ -189,7 +209,7 @@ export function AtlasDirectory({
               key={item.id}
               type="button"
               onClick={() => setTab(item.id)}
-              className={`cursor-pointer rounded-lg py-1.5 font-mono-ed text-[9px] uppercase tracking-[0.12em] transition-colors ${
+              className={`cursor-pointer rounded-lg py-1.5 font-mono-ed text-[9px] uppercase tracking-[0.08em] transition-colors ${
                 tab === item.id
                   ? isLight
                     ? 'bg-[#141210] text-[#F4EFE6]'
@@ -247,7 +267,8 @@ export function AtlasDirectory({
 
       {/* Results List */}
       <div className="atlas-scroll flex-1 overflow-y-auto px-2 py-2">
-        {filteredPois.length === 0 &&
+        {filteredTowns.length === 0 &&
+        filteredPois.length === 0 &&
         filteredLandmarks.length === 0 &&
         filteredCommunities.length === 0 ? (
           <div className="px-4 py-12 text-center">
@@ -267,6 +288,47 @@ export function AtlasDirectory({
           </div>
         ) : (
           <div className="space-y-3">
+            {/* Greater Tema Towns & Enclaves */}
+            {filteredTowns.length > 0 && (
+              <div>
+                <p
+                  className={`px-2.5 pb-1.5 font-mono-ed text-[9px] uppercase tracking-[0.2em] ${townAccent}`}
+                >
+                  Greater Tema Towns &amp; Enclaves · {filteredTowns.length}
+                </p>
+                <ul className="space-y-0.5">
+                  {filteredTowns.map((town) => {
+                    const isSelected = selection?.kind === 'town' && selection.item.id === town.id;
+                    return (
+                      <li key={town.id}>
+                        <button
+                          type="button"
+                          onClick={() => onSelectTown(town.id)}
+                          className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left transition-colors ${
+                            isSelected ? activeRow : hoverRow
+                          }`}
+                        >
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <Building2 className={`h-3.5 w-3.5 shrink-0 ${townAccent}`} />
+                            <div className="min-w-0">
+                              <p className="truncate text-xs font-medium">{town.name}</p>
+                              <p className={`truncate font-mono-ed text-[9px] ${subtleText}`}>
+                                {town.municipality} ·{' '}
+                                {formatMeridianOffset(
+                                  town.coordinates.latitude,
+                                  town.coordinates.longitude,
+                                )}
+                              </p>
+                            </div>
+                          </div>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+
             {/* Flagship Landmarks */}
             {filteredLandmarks.length > 0 && (
               <div>
@@ -313,7 +375,7 @@ export function AtlasDirectory({
               </div>
             )}
 
-            {/* 188 Tema POIs */}
+            {/* 219 Tema POIs */}
             {filteredPois.length > 0 && (
               <div>
                 <p
@@ -362,7 +424,7 @@ export function AtlasDirectory({
                 <p
                   className={`px-2.5 pb-1.5 font-mono-ed text-[9px] uppercase tracking-[0.2em] ${subtleText}`}
                 >
-                  Planned Districts · {filteredCommunities.length}
+                  Planned Districts (C1–C26) · {filteredCommunities.length}
                 </p>
                 <ul className="space-y-0.5">
                   {filteredCommunities.map((community) => {

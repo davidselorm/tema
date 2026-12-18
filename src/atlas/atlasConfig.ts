@@ -5,9 +5,10 @@ import {
   type PoiCategory,
   type TemaPoi,
 } from '@/data/geography/pois.registry';
+import { TEMA_TOWNS_REGISTRY, type TemaTown } from '@/data/geography/towns.registry';
 import type { CommunityProfile, GeoLocationRecord } from '@/types';
 
-export type BasemapId = 'obsidian' | 'paper' | 'liberty';
+export type BasemapId = 'liberty' | 'paper' | 'obsidian';
 
 export interface BasemapOption {
   id: BasemapId;
@@ -18,10 +19,10 @@ export interface BasemapOption {
 
 export const BASEMAP_OPTIONS: readonly BasemapOption[] = [
   {
-    id: 'obsidian',
-    label: 'Obsidian',
-    styleUrl: 'https://tiles.openfreemap.org/styles/dark',
-    theme: 'dark',
+    id: 'liberty',
+    label: 'Street',
+    styleUrl: 'https://tiles.openfreemap.org/styles/liberty',
+    theme: 'light',
   },
   {
     id: 'paper',
@@ -30,17 +31,17 @@ export const BASEMAP_OPTIONS: readonly BasemapOption[] = [
     theme: 'light',
   },
   {
-    id: 'liberty',
-    label: 'Street',
-    styleUrl: 'https://tiles.openfreemap.org/styles/liberty',
-    theme: 'light',
+    id: 'obsidian',
+    label: 'Obsidian',
+    styleUrl: 'https://tiles.openfreemap.org/styles/dark',
+    theme: 'dark',
   },
 ];
 
 export const INITIAL_CAMERA = {
-  longitude: -0.012,
-  latitude: 5.675,
-  zoom: 11.2,
+  longitude: -0.008,
+  latitude: 5.682,
+  zoom: 10.9,
   pitch: 0,
   bearing: 0,
 } as const;
@@ -76,11 +77,13 @@ export const POI_CATEGORY_MAP: Record<PoiCategory, PoiCategoryMeta> = Object.fro
 
 export type AtlasSelection =
   | { kind: 'community'; item: CommunityProfile }
+  | { kind: 'town'; item: TemaTown }
   | { kind: 'landmark'; item: GeoLocationRecord }
   | { kind: 'poi'; item: TemaPoi }
   | null;
 
 export interface AtlasLayers {
+  towns: boolean;
   districts: boolean;
   landmarks: boolean;
   pois: boolean;
@@ -114,11 +117,29 @@ export function buildMeridianLineGeoJson(): GeoJSON.FeatureCollection<GeoJSON.Li
           type: 'LineString',
           coordinates: [
             [0, 5.42],
-            [0, 5.88],
+            [0, 5.92],
           ],
         },
       },
     ],
+  };
+}
+
+export function buildTownsGeoJson(): GeoJSON.FeatureCollection<GeoJSON.Point> {
+  return {
+    type: 'FeatureCollection',
+    features: TEMA_TOWNS_REGISTRY.map((town) => ({
+      type: 'Feature' as const,
+      properties: {
+        id: town.id,
+        name: town.name,
+        municipality: town.municipality,
+      },
+      geometry: {
+        type: 'Point' as const,
+        coordinates: [town.coordinates.longitude, town.coordinates.latitude],
+      },
+    })),
   };
 }
 

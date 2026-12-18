@@ -10,6 +10,7 @@ import {
 import { COMMUNITIES_REGISTRY } from '@/data/communities/communities.registry';
 import { GEO_LOCATIONS_REGISTRY } from '@/data/geography/locations.registry';
 import { TEMA_POIS_REGISTRY, type PoiCategory } from '@/data/geography/pois.registry';
+import { TEMA_TOWNS_REGISTRY } from '@/data/geography/towns.registry';
 import { AtlasMap, type AtlasMapHandle } from './AtlasMap';
 import { AtlasDirectory } from './AtlasDirectory';
 import { AtlasInspector } from './AtlasInspector';
@@ -38,11 +39,12 @@ function formatAccraTime(): string {
 export function TemaAtlas() {
   const mapHandleRef = useRef<AtlasMapHandle>(null);
 
-  const [basemap, setBasemap] = useState<BasemapId>('obsidian');
+  const [basemap, setBasemap] = useState<BasemapId>('liberty');
   const [directoryOpen, setDirectoryOpen] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 768 : true,
   );
   const [layers, setLayers] = useState<AtlasLayers>({
+    towns: true,
     districts: true,
     landmarks: true,
     pois: true,
@@ -70,6 +72,14 @@ export function TemaAtlas() {
     document.title = 'TEMA ATLAS — Meridian 0°';
     const id = window.setInterval(() => setGmtTime(formatAccraTime()), 30_000);
     return () => window.clearInterval(id);
+  }, []);
+
+  const handleSelectTown = useCallback((townId: string) => {
+    const town = TEMA_TOWNS_REGISTRY.find((t) => t.id === townId);
+    if (!town) return;
+    setSelection({ kind: 'town', item: town });
+    mapHandleRef.current?.flyTo(town.coordinates.longitude, town.coordinates.latitude, 13.6, 42);
+    setIs3D(true);
   }, []);
 
   const handleSelectCommunity = useCallback((communityNumber: number) => {
@@ -143,12 +153,12 @@ export function TemaAtlas() {
   }, [handleResetOverview, handleToggle3D]);
 
   const pillSurface = isLight
-    ? 'border-[#141210]/14 bg-[#F4EFE6]/88 text-[#141210]'
+    ? 'border-[#141210]/14 bg-[#F4EFE6]/90 text-[#141210]'
     : 'border-[#F4EFE6]/14 bg-[#0D0C0A]/82 text-[#F4EFE6]';
   const mutedText = isLight ? 'text-[#6E675C]' : 'text-[#F4EFE6]/55';
 
   return (
-    <main className="relative h-[100dvh] w-screen overflow-hidden bg-[#0D0C0A] select-none">
+    <main className="relative h-[100dvh] w-screen overflow-hidden bg-[#F4EFE6] select-none">
       {/* Fullscreen MapLibre Canvas */}
       <AtlasMap
         ref={mapHandleRef}
@@ -156,6 +166,7 @@ export function TemaAtlas() {
         layers={layers}
         poiCategoryFilter={poiCategoryFilter}
         selection={selection}
+        onSelectTown={handleSelectTown}
         onSelectCommunity={handleSelectCommunity}
         onSelectLandmark={handleSelectLandmark}
         onSelectPoi={handleSelectPoi}
@@ -169,7 +180,7 @@ export function TemaAtlas() {
           onClick={() => setDirectoryOpen(true)}
           className={`absolute left-3 top-3 z-20 inline-flex cursor-pointer items-center gap-2 rounded-full border px-4 py-2 font-mono-ed text-[10px] uppercase tracking-[0.18em] shadow-lg backdrop-blur-xl transition-colors sm:left-4 sm:top-4 ${pillSurface}`}
         >
-          <PanelLeftOpen className="h-3.5 w-3.5 text-[#D4A359]" />
+          <PanelLeftOpen className="h-3.5 w-3.5 text-[#C85A32]" />
           <span>Tema Atlas</span>
         </button>
       )}
@@ -185,6 +196,7 @@ export function TemaAtlas() {
           if (!layers.pois) setLayers((prev) => ({ ...prev, pois: true }));
         }}
         selection={selection}
+        onSelectTown={handleSelectTown}
         onSelectCommunity={handleSelectCommunity}
         onSelectLandmark={handleSelectLandmark}
         onSelectPoi={handleSelectPoi}
@@ -194,7 +206,7 @@ export function TemaAtlas() {
       <div className="absolute right-3 top-3 z-20 flex flex-wrap items-center justify-end gap-2 sm:right-4 sm:top-4">
         {/* Layer Toggles */}
         <div
-          className={`hidden items-center gap-1 rounded-full border p-1 shadow-lg backdrop-blur-xl lg:flex ${pillSurface}`}
+          className={`hidden items-center gap-1 rounded-full border p-1 shadow-lg backdrop-blur-xl xl:flex ${pillSurface}`}
           role="group"
           aria-label="Toggle map layers"
         >
@@ -204,6 +216,7 @@ export function TemaAtlas() {
           {(
             [
               { key: 'pois', label: 'Places' },
+              { key: 'towns', label: 'Towns' },
               { key: 'districts', label: 'Districts' },
               { key: 'landmarks', label: 'Key' },
               { key: 'meridian', label: '0° Line' },
@@ -218,7 +231,7 @@ export function TemaAtlas() {
                 onClick={() =>
                   setLayers((prev) => ({ ...prev, [item.key]: !prev[item.key] }))
                 }
-                className={`cursor-pointer rounded-full px-3 py-1 font-mono-ed text-[9px] uppercase tracking-[0.14em] transition-colors ${
+                className={`cursor-pointer rounded-full px-2.5 py-1 font-mono-ed text-[9px] uppercase tracking-[0.14em] transition-colors ${
                   on
                     ? isLight
                       ? 'bg-[#141210] text-[#F4EFE6]'
@@ -276,7 +289,7 @@ export function TemaAtlas() {
           onClick={() => mapHandleRef.current?.resetNorth()}
           title="Align North"
           aria-label="Align camera north"
-          className="flex h-9 w-9 cursor-pointer items-center justify-center border-b border-current/10 transition-colors hover:text-[#D4A359]"
+          className="flex h-9 w-9 cursor-pointer items-center justify-center border-b border-current/10 transition-colors hover:text-[#C85A32]"
         >
           <Compass
             className="h-4 w-4 transition-transform duration-150"
@@ -289,7 +302,7 @@ export function TemaAtlas() {
           title="Toggle 2D / 3D Tilt (3)"
           aria-label="Toggle 3D tilt"
           className={`flex h-9 w-9 cursor-pointer items-center justify-center border-b border-current/10 font-mono-ed text-[9px] font-semibold transition-colors ${
-            is3D ? 'text-[#D4A359]' : 'hover:text-[#D4A359]'
+            is3D ? 'text-[#C85A32]' : 'hover:text-[#C85A32]'
           }`}
         >
           {is3D ? '3D' : '2D'}
@@ -299,7 +312,7 @@ export function TemaAtlas() {
           onClick={() => mapHandleRef.current?.zoomIn()}
           title="Zoom in"
           aria-label="Zoom in"
-          className="flex h-9 w-9 cursor-pointer items-center justify-center border-b border-current/10 transition-colors hover:text-[#D4A359]"
+          className="flex h-9 w-9 cursor-pointer items-center justify-center border-b border-current/10 transition-colors hover:text-[#C85A32]"
         >
           <Plus className="h-4 w-4" />
         </button>
@@ -308,7 +321,7 @@ export function TemaAtlas() {
           onClick={() => mapHandleRef.current?.zoomOut()}
           title="Zoom out"
           aria-label="Zoom out"
-          className="flex h-9 w-9 cursor-pointer items-center justify-center border-b border-current/10 transition-colors hover:text-[#D4A359]"
+          className="flex h-9 w-9 cursor-pointer items-center justify-center border-b border-current/10 transition-colors hover:text-[#C85A32]"
         >
           <Minus className="h-4 w-4" />
         </button>
@@ -317,7 +330,7 @@ export function TemaAtlas() {
           onClick={handleResetOverview}
           title="Reset Tema Overview (R)"
           aria-label="Reset Tema overview"
-          className="flex h-9 w-9 cursor-pointer items-center justify-center transition-colors hover:text-[#D4A359]"
+          className="flex h-9 w-9 cursor-pointer items-center justify-center transition-colors hover:text-[#C85A32]"
         >
           <RotateCcw className="h-3.5 w-3.5" />
         </button>
