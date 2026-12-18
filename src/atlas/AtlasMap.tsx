@@ -1,0 +1,415 @@
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import maplibregl from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import { WebGLFallback } from '@/components/common/WebGLFallback';
+import { useDeviceStore } from '@/state/useDeviceStore';
+import {
+  BASEMAP_OPTIONS,
+  INITIAL_CAMERA,
+  buildCommunitiesGeoJson,
+  buildLandmarksGeoJson,
+  buildMeridianLineGeoJson,
+  buildSelectionGeoJson,
+  type AtlasLayers,
+  type AtlasSelection,
+  type BasemapId,
+  type CameraTelemetry,
+} from './atlasConfig';
+
+export interface AtlasMapHandle {
+  flyTo: (longitude: number, latitude: number, zoom?: number, pitch?: number) => void;
+  resetOverview: () => void;
+  zoomIn: () => void;
+  zoomOut: () => void;
+  resetNorth: () => void;
+  setPitch: (pitch: number) => void;
+}
+
+interface AtlasMapProps {
+  basemap: BasemapId;
+  layers: AtlasLayers;
+  selection: AtlasSelection;
+  onSelectCommunity: (communityNumber: number) => void;
+  onSelectLandmark: (landmarkId: string) => void;
+  onTelemetryChange: (telemetry: CameraTelemetry) => void;
+}
+
+const SRC_MERIDIAN = 'tema-meridian';
+const SRC_COMMUNITIES = 'tema-communities';
+const SRC_LANDMARKS = 'tema-landmarks';
+const SRC_SELECTION = 'tema-selection';
+
+function mountTemaLayers(
+  map: maplibregl.Map,
+  isLightBasemap: boolean,
+  layers: AtlasLayers,
+  selection: AtlasSelection,
+) {
+  // 1. Prime Meridian 0° Line
+  if (!map.getSource(SRC_MERIDIAN)) {
+    map.addSource(SRC_MERIDIAN, {
+      type: 'geojson',
+      data: buildMeridianLineGeoJson(),
+    });
+  }
+  if (!map.getLayer('meridian-line')) {
+    map.addLayer({
+      id: 'meridian-line',
+      type: 'line',
+      source: SRC_MERIDIAN,
+      layout: {
+        visibility: layers.meridian ? 'visible' : 'none',
+      },
+      paint: {
+        'line-color': isLightBasemap ? '#C85A32' : '#D4A359',
+        'line-width': 1.5,
+        'line-dasharray': [5, 5],
+        'line-opacity': 0.72,
+      },
+    });
+  }
+  if (!map.getLayer('meridian-label')) {
+    map.addLayer({
+      id: 'meridian-label',
+      type: 'symbol',
+      source: SRC_MERIDIAN,
+      layout: {
+        visibility: layers.meridian ? 'visible' : 'none',
+        'symbol-placement': 'line',
+        'symbol-spacing': 320,
+        'text-field': ['get', 'label'],
+        'text-font': ['Noto Sans Bold'],
+        'text-size': 10,
+        'text-letter-spacing': 0.16,
+      },
+      paint: {
+        'text-color': isLightBasemap ? '#C85A32' : '#D4A359',
+        'text-halo-color': isLightBasemap ? '#F4EFE6' : '#0D0C0A',
+        'text-halo-width': 2,
+      },
+    });
+  }
+
+  // 2. Active Selection Ring (sits beneath dots)
+  if (!map.getSource(SRC_SELECTION)) {
+    map.addSource(SRC_SELECTION, {
+      type: 'geojson',
+      data: buildSelectionGeoJson(selection),
+    });
+  }
+  if (!map.getLayer('selection-ring-outer')) {
+    map.addLayer({
+      id: 'selection-ring-outer',
+      type: 'circle',
+      source: SRC_SELECTION,
+      paint: {
+        'circle-radius': 24,
+        'circle-color': isLightBasemap ? '#C85A32' : '#D4A359',
+        'circle-opacity': 0.22,
+        'circle-stroke-width': 1.5,
+        'circle-stroke-color': isLightBasemap ? '#C85A32' : '#D4A359',
+        'circle-stroke-opacity': 0.75,
+      },
+    });
+  }
+
+  // 3. Communities Layer
+  if (!map.getSource(SRC_COMMUNITIES)) {
+    map.addSource(SRC_COMMUNITIES, {
+      type: 'geojson',
+      data: buildCommunitiesGeoJson(),
+    });
+  }
+  const distVis = layers.districts ? 'visible' : 'none';
+  if (!map.getLayer('community-halo')) {
+    map.addLayer({
+      id: 'community-halo',
+      type: 'circle',
+      source: SRC_COMMUNITIES,
+      layout: { visibility: distVis },
+      paint: {
+        'circle-radius': 13,
+        'circle-color': isLightBasemap ? '#141210' : '#F4EFE6',
+        'circle-opacity': isLightBasemap ? 0.1 : 0.13,
+      },
+    });
+  }
+  if (!map.getLayer('community-dot')) {
+    map.addLayer({
+      id: 'community-dot',
+      type: 'circle',
+      source: SRC_COMMUNITIES,
+      layout: { visibility: distVis },
+      paint: {
+        'circle-radius': 5.5,
+        'circle-color': [
+          'case',
+          ['==', ['get', 'status'], 'verified'],
+          isLightBasemap ? '#141210' : '#F4EFE6',
+          '#8A8175',
+        ],
+        'circle-stroke-width': 1.75,
+        'circle-stroke-color': isLightBasemap ? '#F4EFE6' : '#0D0C0A',
+      },
+    });
+  }
+  if (!map.getLayer('community-label')) {
+    map.addLayer({
+      id: 'community-label',
+      type: 'symbol',
+      source: SRC_COMMUNITIES,
+      layout: {
+        visibility: distVis,
+        'text-field': ['concat', 'C', ['to-string', ['get', 'number']]],
+        'text-font': ['Noto Sans Bold'],
+        'text-size': 11,
+        'text-offset': [0, -1.45],
+        'text-allow-overlap': true,
+      },
+      paint: {
+        'text-color': isLightBasemap ? '#141210' : '#F4EFE6',
+        'text-halo-color': isLightBasemap ? '#F4EFE6' : '#0D0C0A',
+        'text-halo-width': 1.8,
+      },
+    });
+  }
+
+  // 4. Landmarks Layer
+  if (!map.getSource(SRC_LANDMARKS)) {
+    map.addSource(SRC_LANDMARKS, {
+      type: 'geojson',
+      data: buildLandmarksGeoJson(),
+    });
+  }
+  const landVis = layers.landmarks ? 'visible' : 'none';
+  if (!map.getLayer('landmark-halo')) {
+    map.addLayer({
+      id: 'landmark-halo',
+      type: 'circle',
+      source: SRC_LANDMARKS,
+      layout: { visibility: landVis },
+      paint: {
+        'circle-radius': 19,
+        'circle-color': isLightBasemap ? '#C85A32' : '#D4A359',
+        'circle-opacity': 0.24,
+      },
+    });
+  }
+  if (!map.getLayer('landmark-dot')) {
+    map.addLayer({
+      id: 'landmark-dot',
+      type: 'circle',
+      source: SRC_LANDMARKS,
+      layout: { visibility: landVis },
+      paint: {
+        'circle-radius': 7,
+        'circle-color': isLightBasemap ? '#C85A32' : '#D4A359',
+        'circle-stroke-width': 2,
+        'circle-stroke-color': isLightBasemap ? '#F4EFE6' : '#0D0C0A',
+      },
+    });
+  }
+  if (!map.getLayer('landmark-label')) {
+    map.addLayer({
+      id: 'landmark-label',
+      type: 'symbol',
+      source: SRC_LANDMARKS,
+      layout: {
+        visibility: landVis,
+        'text-field': ['get', 'name'],
+        'text-font': ['Noto Sans Bold'],
+        'text-size': 11,
+        'text-offset': [0, 1.55],
+        'text-max-width': 14,
+      },
+      paint: {
+        'text-color': isLightBasemap ? '#9E3E1D' : '#F0D7A7',
+        'text-halo-color': isLightBasemap ? '#F4EFE6' : '#0D0C0A',
+        'text-halo-width': 1.8,
+      },
+    });
+  }
+}
+
+export const AtlasMap = forwardRef<AtlasMapHandle, AtlasMapProps>(function AtlasMap(
+  { basemap, layers, selection, onSelectCommunity, onSelectLandmark, onTelemetryChange },
+  ref,
+) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<maplibregl.Map | null>(null);
+  const capabilities = useDeviceStore((state) => state.capabilities);
+  const [initFailed, setInitFailed] = useState(false);
+
+  const layersRef = useRef(layers);
+  const selectionRef = useRef(selection);
+  const basemapRef = useRef(basemap);
+  const selectCommunityRef = useRef(onSelectCommunity);
+  const selectLandmarkRef = useRef(onSelectLandmark);
+  const telemetryRef = useRef(onTelemetryChange);
+
+  layersRef.current = layers;
+  selectionRef.current = selection;
+  selectCommunityRef.current = onSelectCommunity;
+  selectLandmarkRef.current = onSelectLandmark;
+  telemetryRef.current = onTelemetryChange;
+
+  useImperativeHandle(ref, () => ({
+    flyTo(longitude, latitude, zoom = 14.2, pitch = 48) {
+      mapRef.current?.flyTo({
+        center: [longitude, latitude],
+        zoom,
+        pitch,
+        speed: 0.95,
+        curve: 1.35,
+      });
+    },
+    resetOverview() {
+      mapRef.current?.flyTo({
+        center: [INITIAL_CAMERA.longitude, INITIAL_CAMERA.latitude],
+        zoom: INITIAL_CAMERA.zoom,
+        pitch: INITIAL_CAMERA.pitch,
+        bearing: INITIAL_CAMERA.bearing,
+        speed: 1.0,
+      });
+    },
+    zoomIn() {
+      mapRef.current?.zoomIn({ duration: 280 });
+    },
+    zoomOut() {
+      mapRef.current?.zoomOut({ duration: 280 });
+    },
+    resetNorth() {
+      mapRef.current?.easeTo({ bearing: 0, duration: 400 });
+    },
+    setPitch(pitch) {
+      mapRef.current?.easeTo({ pitch, duration: 500 });
+    },
+  }));
+
+  // Initialize MapLibre once
+  useEffect(() => {
+    if (!capabilities.hasWebGL || !containerRef.current) return;
+
+    const initialStyle =
+      BASEMAP_OPTIONS.find((opt) => opt.id === basemapRef.current) ?? BASEMAP_OPTIONS[0];
+
+    let map: maplibregl.Map;
+    try {
+      map = new maplibregl.Map({
+        container: containerRef.current,
+        style: initialStyle.styleUrl,
+        center: [INITIAL_CAMERA.longitude, INITIAL_CAMERA.latitude],
+        zoom: INITIAL_CAMERA.zoom,
+        pitch: INITIAL_CAMERA.pitch,
+        bearing: INITIAL_CAMERA.bearing,
+        maxPitch: 65,
+        attributionControl: false,
+      });
+    } catch {
+      setInitFailed(true);
+      return;
+    }
+
+    mapRef.current = map;
+    map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left');
+
+    const attachLayers = () => {
+      const currentBasemap =
+        BASEMAP_OPTIONS.find((opt) => opt.id === basemapRef.current) ?? BASEMAP_OPTIONS[0];
+      mountTemaLayers(map, currentBasemap.theme === 'light', layersRef.current, selectionRef.current);
+    };
+
+    map.on('style.load', attachLayers);
+
+    map.on('click', 'community-dot', (event) => {
+      const num = Number(event.features?.[0]?.properties?.number);
+      if (num) selectCommunityRef.current(num);
+    });
+    map.on('click', 'landmark-dot', (event) => {
+      const id = String(event.features?.[0]?.properties?.id ?? '');
+      if (id) selectLandmarkRef.current(id);
+    });
+
+    ['community-dot', 'landmark-dot'].forEach((layerId) => {
+      map.on('mouseenter', layerId, () => {
+        map.getCanvas().style.cursor = 'pointer';
+      });
+      map.on('mouseleave', layerId, () => {
+        map.getCanvas().style.cursor = '';
+      });
+    });
+
+    const emitCamera = () => {
+      const c = map.getCenter();
+      telemetryRef.current({
+        latitude: c.lat,
+        longitude: c.lng,
+        zoom: map.getZoom(),
+        bearing: map.getBearing(),
+        pitch: map.getPitch(),
+      });
+    };
+
+    map.on('move', emitCamera);
+    map.on('mousemove', (e) => {
+      telemetryRef.current({
+        latitude: e.lngLat.lat,
+        longitude: e.lngLat.lng,
+        zoom: map.getZoom(),
+        bearing: map.getBearing(),
+        pitch: map.getPitch(),
+      });
+    });
+
+    return () => {
+      map.remove();
+      mapRef.current = null;
+    };
+  }, [capabilities.hasWebGL]);
+
+  // Switch basemap dynamically without unmounting map
+  useEffect(() => {
+    if (basemapRef.current === basemap) return;
+    basemapRef.current = basemap;
+    const map = mapRef.current;
+    const opt = BASEMAP_OPTIONS.find((item) => item.id === basemap);
+    if (map && opt) {
+      map.setStyle(opt.styleUrl);
+    }
+  }, [basemap]);
+
+  // Sync layer visibility toggles
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !map.isStyleLoaded()) return;
+
+    const setVis = (ids: string[], visible: boolean) => {
+      const val = visible ? 'visible' : 'none';
+      for (const id of ids) {
+        if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', val);
+      }
+    };
+
+    setVis(['community-halo', 'community-dot', 'community-label'], layers.districts);
+    setVis(['landmark-halo', 'landmark-dot', 'landmark-label'], layers.landmarks);
+    setVis(['meridian-line', 'meridian-label'], layers.meridian);
+  }, [layers]);
+
+  // Sync selection highlight ring
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !map.isStyleLoaded()) return;
+    const source = map.getSource(SRC_SELECTION) as maplibregl.GeoJSONSource | undefined;
+    source?.setData(buildSelectionGeoJson(selection));
+  }, [selection]);
+
+  if (!capabilities.hasWebGL || initFailed) {
+    return (
+      <div className="flex h-full w-full items-center justify-center bg-[#0D0C0A] p-8">
+        <WebGLFallback context="Tema Interactive Atlas" />
+      </div>
+    );
+  }
+
+  return <div ref={containerRef} className="h-full w-full" />;
+});
