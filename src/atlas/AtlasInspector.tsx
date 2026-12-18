@@ -1,20 +1,38 @@
 import { useMemo, useState } from 'react';
-import { Check, Compass, Copy, ExternalLink, MapPin, Navigation, X } from 'lucide-react';
+import {
+  Check,
+  Compass,
+  Copy,
+  ExternalLink,
+  MapPin,
+  Navigation,
+  Radar,
+  Route,
+  Share2,
+  X,
+} from 'lucide-react';
 import { getMediaById } from '@/data/media/media.registry';
 import { formatVerificationBadge } from '@/utils/verification';
 import {
   LANDMARK_MEDIA_MAP,
   POI_CATEGORY_MAP,
+  countPlacesWithinRadius,
   findNearbyLocations,
   formatDistance,
   formatMeridianOffset,
   type AtlasSelection,
   type NearbyLocation,
+  type RouteEndpoint,
 } from './atlasConfig';
 
 interface AtlasInspectorProps {
   isLight: boolean;
   selection: AtlasSelection;
+  radiusKm: number | null;
+  onChangeRadiusKm: (km: number | null) => void;
+  routeOrigin: RouteEndpoint | null;
+  onStartRouteFrom: (endpoint: RouteEndpoint) => void;
+  onRouteTo: (endpoint: RouteEndpoint) => void;
   onClose: () => void;
   onSelectTown: (townId: string) => void;
   onSelectCommunity: (communityNumber: number) => void;
@@ -26,6 +44,11 @@ interface AtlasInspectorProps {
 export function AtlasInspector({
   isLight,
   selection,
+  radiusKm,
+  onChangeRadiusKm,
+  routeOrigin,
+  onStartRouteFrom,
+  onRouteTo,
   onClose,
   onSelectTown,
   onSelectCommunity,
@@ -34,6 +57,7 @@ export function AtlasInspector({
   onRecenterSelection,
 }: AtlasInspectorProps) {
   const [copied, setCopied] = useState(false);
+  const [shared, setShared] = useState(false);
 
   const coords = selection?.item.coordinates;
 
@@ -45,6 +69,11 @@ export function AtlasInspector({
         : `${selection.kind}:${selection.item.id}`;
     return findNearbyLocations(coords.latitude, coords.longitude, excludeKey, 5);
   }, [selection, coords]);
+
+  const withinRadiusCount = useMemo(() => {
+    if (!coords || !radiusKm) return null;
+    return countPlacesWithinRadius(coords.latitude, coords.longitude, radiusKm);
+  }, [coords, radiusKm]);
 
   if (!selection) return null;
 
@@ -65,6 +94,10 @@ export function AtlasInspector({
     ? `https://www.google.com/maps/search/?api=1&query=${coords.latitude.toFixed(6)},${coords.longitude.toFixed(6)}`
     : null;
 
+  const currentEndpoint: RouteEndpoint | null = coords
+    ? { name: selection.item.name, latitude: coords.latitude, longitude: coords.longitude }
+    : null;
+
   const copyCoords = async () => {
     if (!coords) return;
     try {
@@ -73,6 +106,16 @@ export function AtlasInspector({
       window.setTimeout(() => setCopied(false), 1600);
     } catch {
       setCopied(false);
+    }
+  };
+
+  const shareLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setShared(true);
+      window.setTimeout(() => setShared(false), 1800);
+    } catch {
+      setShared(false);
     }
   };
 
@@ -95,7 +138,7 @@ export function AtlasInspector({
   return (
     <aside
       aria-label="Location Inspector"
-      className={`atlas-scroll absolute bottom-14 left-3 right-3 z-30 max-h-[62svh] overflow-y-auto rounded-2xl border shadow-2xl backdrop-blur-xl sm:bottom-auto sm:left-auto sm:right-4 sm:top-16 sm:max-h-[calc(100svh-140px)] sm:w-[364px] ${panelSurface}`}
+      className={`atlas-scroll absolute bottom-14 left-3 right-3 z-30 max-h-[62svh] overflow-y-auto rounded-2xl border shadow-2xl backdrop-blur-xl sm:bottom-auto sm:left-auto sm:right-4 sm:top-16 sm:max-h-[calc(100svh-140px)] sm:w-[368px] ${panelSurface}`}
     >
       {/* Hero Photography Plate if available */}
       {mediaAsset && (
@@ -186,9 +229,52 @@ export function AtlasInspector({
                   `OpenStreetMap location reference for ${selection.item.name}.`}
         </p>
 
+        {/* Action Strip: Route From/To + Share Link */}
+        {currentEndpoint && (
+          <div className="mt-4 flex flex-wrap items-center gap-1.5">
+            {routeOrigin && routeOrigin.name !== currentEndpoint.name ? (
+              <button
+                type="button"
+                onClick={() => onRouteTo(currentEndpoint)}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#2563EB] px-3 py-1.5 font-mono-ed text-[9px] uppercase tracking-[0.14em] text-white shadow-sm transition-opacity hover:opacity-90"
+              >
+                <Route className="h-3 w-3" />
+                <span>Route Here from {routeOrigin.name.slice(0, 14)}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onStartRouteFrom(currentEndpoint)}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 font-mono-ed text-[9px] uppercase tracking-[0.14em] transition-colors ${divider} ${hoverRow}`}
+              >
+                <Route className={`h-3 w-3 ${accentText}`} />
+                <span>Route From Here</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => void shareLink()}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 font-mono-ed text-[9px] uppercase tracking-[0.14em] transition-colors ${divider} ${hoverRow}`}
+            >
+              {shared ? (
+                <>
+                  <Check className={`h-3 w-3 ${accentText}`} />
+                  <span>Link Copied</span>
+                </>
+              ) : (
+                <>
+                  <Share2 className="h-3 w-3" />
+                  <span>Share</span>
+                </>
+              )}
+            </button>
+          </div>
+        )}
+
         {/* Coordinates & Quick Actions */}
         {coords && coordString && (
-          <div className={`mt-4 rounded-xl border p-3.5 ${divider} ${cardBg}`}>
+          <div className={`mt-3 rounded-xl border p-3.5 ${divider} ${cardBg}`}>
             <div className="flex items-center justify-between gap-2">
               <span className="font-mono-ed text-xs tracking-[0.04em]">{coordString}</span>
               <div className="flex items-center gap-1">
@@ -234,6 +320,44 @@ export function AtlasInspector({
                 {coords.accuracyNote}
               </p>
             )}
+          </div>
+        )}
+
+        {/* Interactive Radius Ring Controls */}
+        {coords && (
+          <div className={`mt-4 border-t pt-3.5 ${divider}`}>
+            <div className="flex items-center justify-between gap-2">
+              <span className={`inline-flex items-center gap-1.5 font-mono-ed text-[9px] uppercase tracking-[0.18em] ${subtleText}`}>
+                <Radar className="h-3 w-3" />
+                <span>Radius Ring</span>
+              </span>
+              {withinRadiusCount !== null && (
+                <span className={`font-mono-ed text-[9px] ${accentText}`}>
+                  {withinRadiusCount} places inside
+                </span>
+              )}
+            </div>
+            <div className="mt-2 grid grid-cols-4 gap-1">
+              {([null, 1, 2, 5] as const).map((km) => {
+                const active = radiusKm === km;
+                return (
+                  <button
+                    key={km ?? 'off'}
+                    type="button"
+                    onClick={() => onChangeRadiusKm(km)}
+                    className={`cursor-pointer rounded-lg border py-1 font-mono-ed text-[9px] uppercase tracking-[0.12em] transition-colors ${
+                      active
+                        ? isLight
+                          ? 'border-[#141210] bg-[#141210] text-[#F4EFE6]'
+                          : 'border-[#D4A359] bg-[#D4A359] text-[#0D0C0A]'
+                        : `${divider} ${subtleText} ${hoverRow}`
+                    }`}
+                  >
+                    {km === null ? 'Off' : `${km} km`}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
 

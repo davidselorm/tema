@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Car,
   Compass,
+  Footprints,
   Layers,
   LocateFixed,
   Minus,
   PanelLeftOpen,
   Plus,
   RotateCcw,
+  Route,
   Ruler,
   Trash2,
   Undo2,
@@ -21,14 +24,22 @@ import { AtlasDirectory } from './AtlasDirectory';
 import { AtlasInspector } from './AtlasInspector';
 import {
   BASEMAP_OPTIONS,
+  CAMERA_PRESETS,
   INITIAL_CAMERA,
   computeMeasurePathKm,
+  fetchOsrmRoute,
   formatDistance,
+  formatDuration,
+  resolvePlaceParam,
+  selectionToPlaceParam,
+  type ActiveRoute,
   type AtlasLayers,
   type AtlasSelection,
   type BasemapId,
   type CameraTelemetry,
   type MeasurePoint,
+  type RouteEndpoint,
+  type RouteMode,
 } from './atlasConfig';
 
 function formatAccraTime(): string {
@@ -60,6 +71,11 @@ export function TemaAtlas() {
   });
   const [poiCategoryFilter, setPoiCategoryFilter] = useState<PoiCategory | 'all'>('all');
   const [selection, setSelection] = useState<AtlasSelection>(null);
+  const [radiusKm, setRadiusKm] = useState<number | null>(null);
+  const [routeOrigin, setRouteOrigin] = useState<RouteEndpoint | null>(null);
+  const [routeMode, setRouteMode] = useState<RouteMode>('driving');
+  const [activeRoute, setActiveRoute] = useState<ActiveRoute | null>(null);
+  const [routeLoading, setRouteLoading] = useState(false);
   const [is3D, setIs3D] = useState(false);
   const [measureMode, setMeasureMode] = useState(false);
   const [measurePoints, setMeasurePoints] = useState<MeasurePoint[]>([]);
@@ -84,6 +100,75 @@ export function TemaAtlas() {
     document.title = 'TEMA ATLAS — Meridian 0°';
     const id = window.setInterval(() => setGmtTime(formatAccraTime()), 30_000);
     return () => window.clearInterval(id);
+  }, []);
+
+  // Resolve ?place=... deep-link on initial mount
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const place = params.get('place');
+    if (!place) return;
+    const resolved = resolvePlaceParam(place);
+    if (!resolved) return;
+    setSelection(resolved);
+    const c = resolved.item.coordinates;
+    if (c) {
+      window.setTimeout(() => {
+        mapHandleRef.current?.flyTo(c.longitude, c.latitude, 14.8, 45);
+        setIs3D(true);
+      }, 450);
+    }
+  }, []);
+
+  // Keep URL ?place=... synced with active selection
+  useEffect(() => {
+    const param = selectionToPlaceParam(selection);
+    const url = new URL(window.location.href);
+    if (param) {
+      url.searchParams.set('place', param);
+    } else {
+      url.searchParams.delete('place');
+    }
+    window.history.replaceState({}, '', url.toString());
+  }, [selection]);
+
+  const computeAndShowRoute = useCallback(
+    async (origin: RouteEndpoint, destination: RouteEndpoint, mode: RouteMode) => {
+      setRouteLoading(true);
+      const route = await fetchOsrmRoute(origin, destination, mode);
+      setActiveRoute(route);
+      setRouteLoading(false);
+      mapHandleRef.current?.fitCoordinates(route.coordinates);
+    },
+    [],
+  );
+
+  const handleStartRouteFrom = useCallback((endpoint: RouteEndpoint) => {
+    setRouteOrigin(endpoint);
+    setActiveRoute(null);
+  }, []);
+
+  const handleRouteTo = useCallback(
+    (destination: RouteEndpoint) => {
+      if (!routeOrigin) return;
+      void computeAndShowRoute(routeOrigin, destination, routeMode);
+    },
+    [routeOrigin, routeMode, computeAndShowRoute],
+  );
+
+  const handleSwitchRouteMode = useCallback(
+    (nextMode: RouteMode) => {
+      setRouteMode(nextMode);
+      if (activeRoute) {
+        void computeAndShowRoute(activeRoute.origin, activeRoute.destination, nextMode);
+      }
+    },
+    [activeRoute, computeAndShowRoute],
+  );
+
+  const handleClearRoute = useCallback(() => {
+    setRouteOrigin(null);
+    setActiveRoute(null);
+    setRouteLoading(false);
   }, []);
 
   const handleSelectTown = useCallback((townId: string) => {
@@ -129,6 +214,7 @@ export function TemaAtlas() {
 
   const handleResetOverview = useCallback(() => {
     setSelection(null);
+    setRadiusKm(null);
     setIs3D(false);
     mapHandleRef.current?.resetOverview();
   }, []);
@@ -192,8 +278,11 @@ export function TemaAtlas() {
         if (measureMode) {
           setMeasureMode(false);
           setMeasurePoints([]);
+        } else if (activeRoute || routeOrigin) {
+          handleClearRoute();
         } else {
           setSelection(null);
+          setRadiusKm(null);
         }
       }
       if (event.key === 'r' || event.key === 'R') handleResetOverview();
@@ -202,7 +291,15 @@ export function TemaAtlas() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleResetOverview, handleToggle3D, handleToggleMeasure, measureMode]);
+  }, [
+    handleResetOverview,
+    handleToggle3D,
+    handleToggleMeasure,
+    handleClearRoute,
+    measureMode,
+    activeRoute,
+    routeOrigin,
+  ]);
 
   const pillSurface = isLight
     ? 'border-[#141210]/14 bg-[#F4EFE6]/90 text-[#141210]'
@@ -218,6 +315,8 @@ export function TemaAtlas() {
         layers={layers}
         poiCategoryFilter={poiCategoryFilter}
         selection={selection}
+        radiusKm={radiusKm}
+        activeRoute={activeRoute}
         is3D={is3D}
         measureMode={measureMode}
         measurePoints={measurePoints}
@@ -257,6 +356,68 @@ export function TemaAtlas() {
         onSelectLandmark={handleSelectLandmark}
         onSelectPoi={handleSelectPoi}
       />
+
+      {/* Active Road Route HUD Banner */}
+      {(routeOrigin || activeRoute) && !measureMode && (
+        <div
+          className={`absolute left-1/2 top-16 z-30 flex max-w-[92vw] -translate-x-1/2 flex-wrap items-center justify-center gap-2.5 rounded-2xl border px-4 py-2 shadow-xl backdrop-blur-xl sm:top-4 sm:rounded-full ${pillSurface}`}
+        >
+          <Route className="h-3.5 w-3.5 shrink-0 text-[#2563EB]" />
+          {routeLoading ? (
+            <span className="font-mono-ed text-[10px] uppercase tracking-[0.14em]">
+              Calculating road route…
+            </span>
+          ) : activeRoute ? (
+            <>
+              <span className="font-mono-ed text-[10px] tracking-[0.06em]">
+                <strong>{formatDistance(activeRoute.distanceKm)}</strong> ·{' '}
+                {formatDuration(activeRoute.durationMin)}
+                {activeRoute.isFallback ? ' (direct)' : ''}
+              </span>
+              <span className={`hidden text-[10px] sm:inline ${mutedText}`}>
+                {activeRoute.origin.name} → {activeRoute.destination.name}
+              </span>
+              <div className="flex items-center gap-1 rounded-full border border-current/15 p-0.5">
+                <button
+                  type="button"
+                  onClick={() => handleSwitchRouteMode('driving')}
+                  title="Driving route"
+                  aria-label="Driving route"
+                  className={`cursor-pointer rounded-full p-1 transition-colors ${
+                    routeMode === 'driving' ? 'bg-[#2563EB] text-white' : mutedText
+                  }`}
+                >
+                  <Car className="h-3 w-3" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSwitchRouteMode('foot')}
+                  title="Walking route"
+                  aria-label="Walking route"
+                  className={`cursor-pointer rounded-full p-1 transition-colors ${
+                    routeMode === 'foot' ? 'bg-[#2563EB] text-white' : mutedText
+                  }`}
+                >
+                  <Footprints className="h-3 w-3" />
+                </button>
+              </div>
+            </>
+          ) : (
+            <span className="font-mono-ed text-[10px] uppercase tracking-[0.12em]">
+              Origin: {routeOrigin?.name} · Click any destination to route
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={handleClearRoute}
+            title="Clear route (Esc)"
+            aria-label="Clear route"
+            className="cursor-pointer rounded-full p-1 transition-colors hover:text-[#2563EB]"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* Active Distance Measure HUD Banner */}
       {measureMode && (
@@ -306,7 +467,7 @@ export function TemaAtlas() {
       {/* GPS Status Toast */}
       {gpsStatus && (
         <div
-          className={`absolute bottom-14 left-1/2 z-30 -translate-x-1/2 rounded-full border px-3.5 py-1.5 font-mono-ed text-[10px] uppercase tracking-[0.14em] shadow-lg backdrop-blur-xl ${pillSurface}`}
+          className={`absolute bottom-20 left-1/2 z-30 -translate-x-1/2 rounded-full border px-3.5 py-1.5 font-mono-ed text-[10px] uppercase tracking-[0.14em] shadow-lg backdrop-blur-xl ${pillSurface}`}
         >
           {gpsStatus}
         </div>
@@ -385,7 +546,15 @@ export function TemaAtlas() {
       <AtlasInspector
         isLight={isLight}
         selection={selection}
-        onClose={() => setSelection(null)}
+        radiusKm={radiusKm}
+        onChangeRadiusKm={setRadiusKm}
+        routeOrigin={routeOrigin}
+        onStartRouteFrom={handleStartRouteFrom}
+        onRouteTo={handleRouteTo}
+        onClose={() => {
+          setSelection(null);
+          setRadiusKm(null);
+        }}
         onSelectTown={handleSelectTown}
         onSelectCommunity={handleSelectCommunity}
         onSelectLandmark={handleSelectLandmark}
@@ -470,18 +639,45 @@ export function TemaAtlas() {
         </button>
       </div>
 
-      {/* Bottom-Center Live Cartographic Telemetry Bar */}
-      <div
-        className={`pointer-events-none absolute bottom-3 left-1/2 z-10 hidden -translate-x-1/2 items-center gap-4 rounded-full border px-4 py-1.5 font-mono-ed text-[10px] tracking-[0.12em] shadow-lg backdrop-blur-xl md:flex ${pillSurface}`}
-      >
-        <span>
-          {telemetry.latitude.toFixed(4)}°N · {Math.abs(telemetry.longitude).toFixed(4)}°
-          {telemetry.longitude < 0 ? 'W' : 'E'}
-        </span>
-        <span className={mutedText}>|</span>
-        <span className={mutedText}>Z {telemetry.zoom.toFixed(1)}</span>
-        <span className={mutedText}>|</span>
-        <span className={isLight ? 'text-[#C85A32]' : 'text-[#D4A359]'}>{gmtTime} GMT</span>
+      {/* Bottom-Center Quick-Jump Presets + Live Cartographic Telemetry */}
+      <div className="pointer-events-none absolute bottom-3 left-1/2 z-10 hidden -translate-x-1/2 flex-col items-center gap-1.5 lg:flex">
+        <div
+          className={`pointer-events-auto flex items-center gap-1 rounded-full border p-1 shadow-lg backdrop-blur-xl ${pillSurface}`}
+          role="group"
+          aria-label="Quick camera presets"
+        >
+          {CAMERA_PRESETS.map((preset) => (
+            <button
+              key={preset.id}
+              type="button"
+              onClick={() => {
+                setIs3D(preset.pitch > 0);
+                mapHandleRef.current?.flyTo(
+                  preset.longitude,
+                  preset.latitude,
+                  preset.zoom,
+                  preset.pitch,
+                );
+              }}
+              className={`cursor-pointer rounded-full px-2.5 py-1 font-mono-ed text-[9px] uppercase tracking-[0.12em] transition-colors ${mutedText} hover:bg-current/10 hover:text-current`}
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
+
+        <div
+          className={`flex items-center gap-4 rounded-full border px-4 py-1 font-mono-ed text-[10px] tracking-[0.12em] shadow-lg backdrop-blur-xl ${pillSurface}`}
+        >
+          <span>
+            {telemetry.latitude.toFixed(4)}°N · {Math.abs(telemetry.longitude).toFixed(4)}°
+            {telemetry.longitude < 0 ? 'W' : 'E'}
+          </span>
+          <span className={mutedText}>|</span>
+          <span className={mutedText}>Z {telemetry.zoom.toFixed(1)}</span>
+          <span className={mutedText}>|</span>
+          <span className={isLight ? 'text-[#C85A32]' : 'text-[#D4A359]'}>{gmtTime} GMT</span>
+        </div>
       </div>
     </main>
   );

@@ -46,6 +46,23 @@ export const INITIAL_CAMERA = {
   bearing: 0,
 } as const;
 
+export interface CameraPreset {
+  id: string;
+  label: string;
+  longitude: number;
+  latitude: number;
+  zoom: number;
+  pitch: number;
+}
+
+export const CAMERA_PRESETS: readonly CameraPreset[] = [
+  { id: 'overview', label: 'Full Tema', longitude: -0.008, latitude: 5.682, zoom: 10.9, pitch: 0 },
+  { id: 'harbour', label: 'Harbour & 0°', longitude: 0.004, latitude: 5.638, zoom: 13.8, pitch: 46 },
+  { id: 'newtown', label: 'Newtown', longitude: 0.026, latitude: 5.654, zoom: 14.0, pitch: 42 },
+  { id: 'michel-camp', label: 'Michel Camp', longitude: -0.024, latitude: 5.724, zoom: 13.5, pitch: 40 },
+  { id: 'sakumono', label: 'Sakumono', longitude: -0.056, latitude: 5.625, zoom: 13.5, pitch: 42 },
+];
+
 export const LANDMARK_MEDIA_MAP: Record<string, string> = {
   'port-of-tema': 'tema-port-vessel-entry-5k-01',
   'sakumono-lagoon': 'tema-sakumo-ramsar-coast-road-01',
@@ -103,6 +120,24 @@ export interface MeasurePoint {
   longitude: number;
 }
 
+export interface RouteEndpoint {
+  name: string;
+  latitude: number;
+  longitude: number;
+}
+
+export type RouteMode = 'driving' | 'foot';
+
+export interface ActiveRoute {
+  origin: RouteEndpoint;
+  destination: RouteEndpoint;
+  mode: RouteMode;
+  coordinates: Array<[number, number]>;
+  distanceKm: number;
+  durationMin: number;
+  isFallback: boolean;
+}
+
 export interface NearbyLocation {
   key: string;
   kind: 'town' | 'community' | 'landmark' | 'poi';
@@ -130,6 +165,15 @@ export function formatDistance(km: number): string {
   return `${km.toFixed(2)} km`;
 }
 
+export function formatDuration(minutes: number): string {
+  if (minutes < 1) return '< 1 min';
+  const rounded = Math.round(minutes);
+  if (rounded < 60) return `${rounded} min`;
+  const hrs = Math.floor(rounded / 60);
+  const rem = rounded % 60;
+  return rem > 0 ? `${hrs}h ${rem}m` : `${hrs}h`;
+}
+
 export function computeMeasurePathKm(points: readonly MeasurePoint[]): number {
   let total = 0;
   for (let i = 1; i < points.length; i++) {
@@ -141,6 +185,168 @@ export function computeMeasurePathKm(points: readonly MeasurePoint[]): number {
     );
   }
   return total;
+}
+
+export function countPlacesWithinRadius(latitude: number, longitude: number, radiusKm: number): number {
+  let count = 0;
+  for (const poi of TEMA_POIS_REGISTRY) {
+    if (haversineKm(latitude, longitude, poi.coordinates.latitude, poi.coordinates.longitude) <= radiusKm) {
+      count++;
+    }
+  }
+  return count;
+}
+
+export function buildRadiusCircleGeoJson(
+  latitude: number,
+  longitude: number,
+  radiusKm: number | null,
+): GeoJSON.FeatureCollection<GeoJSON.Polygon> {
+  if (!radiusKm || radiusKm <= 0) {
+    return { type: 'FeatureCollection', features: [] };
+  }
+  const steps = 64;
+  const coords: Array<[number, number]> = [];
+  const latRad = (latitude * Math.PI) / 180;
+  const degLat = radiusKm / 111.32;
+  const degLon = radiusKm / (111.32 * Math.cos(latRad));
+
+  for (let i = 0; i <= steps; i++) {
+    const theta = (i / steps) * Math.PI * 2;
+    coords.push([longitude + degLon * Math.cos(theta), latitude + degLat * Math.sin(theta)]);
+  }
+
+  return {
+    type: 'FeatureCollection',
+    features: [
+      {
+        type: 'Feature',
+        properties: { radiusKm },
+        geometry: {
+          type: 'Polygon',
+          coordinates: [coords],
+        },
+      },
+    ],
+  };
+}
+
+export function buildRouteGeoJson(
+  route: ActiveRoute | null,
+): GeoJSON.FeatureCollection<GeoJSON.LineString | GeoJSON.Point> {
+  if (!route) return { type: 'FeatureCollection', features: [] };
+  return {
+    type: 'FeatureCollection',
+    features: [
+      {
+        type: 'Feature',
+        properties: { kind: 'route-line' },
+        geometry: {
+          type: 'LineString',
+          coordinates: route.coordinates,
+        },
+      },
+      {
+        type: 'Feature',
+        properties: { kind: 'route-start', label: route.origin.name },
+        geometry: {
+          type: 'Point',
+          coordinates: [route.origin.longitude, route.origin.latitude],
+        },
+      },
+      {
+        type: 'Feature',
+        properties: { kind: 'route-end', label: route.destination.name },
+        geometry: {
+          type: 'Point',
+          coordinates: [route.destination.longitude, route.destination.latitude],
+        },
+      },
+    ],
+  };
+}
+
+export async function fetchOsrmRoute(
+  origin: RouteEndpoint,
+  destination: RouteEndpoint,
+  mode: RouteMode,
+): Promise<ActiveRoute> {
+  const profile = mode === 'foot' ? 'foot' : 'driving';
+  const url = `https://router.project-osrm.org/route/v1/${profile}/${origin.longitude},${origin.latitude};${destination.longitude},${destination.latitude}?overview=full&geometries=geojson`;
+  try {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 7500);
+    const res = await fetch(url, { signal: controller.signal });
+    window.clearTimeout(timer);
+    if (!res.ok) throw new Error('OSRM error');
+    const data = (await res.json()) as {
+      routes?: Array<{
+        distance: number;
+        duration: number;
+        geometry: { coordinates: Array<[number, number]> };
+      }>;
+    };
+    const first = data.routes?.[0];
+    if (!first || !first.geometry?.coordinates?.length) throw new Error('No route');
+    return {
+      origin,
+      destination,
+      mode,
+      coordinates: first.geometry.coordinates,
+      distanceKm: first.distance / 1000,
+      durationMin: first.duration / 60,
+      isFallback: false,
+    };
+  } catch {
+    const straightKm = haversineKm(
+      origin.latitude,
+      origin.longitude,
+      destination.latitude,
+      destination.longitude,
+    );
+    const speedKmh = mode === 'foot' ? 4.8 : 32;
+    return {
+      origin,
+      destination,
+      mode,
+      coordinates: [
+        [origin.longitude, origin.latitude],
+        [destination.longitude, destination.latitude],
+      ],
+      distanceKm: straightKm,
+      durationMin: (straightKm / speedKmh) * 60,
+      isFallback: true,
+    };
+  }
+}
+
+export function selectionToPlaceParam(selection: AtlasSelection): string | null {
+  if (!selection) return null;
+  if (selection.kind === 'community') return `c-${selection.item.number}`;
+  if (selection.kind === 'town') return `town-${selection.item.id}`;
+  if (selection.kind === 'landmark') return `key-${selection.item.id}`;
+  return selection.item.id;
+}
+
+export function resolvePlaceParam(param: string): AtlasSelection {
+  if (!param) return null;
+  if (param.startsWith('c-')) {
+    const num = Number(param.slice(2));
+    const item = COMMUNITIES_REGISTRY.find((c) => c.number === num);
+    return item ? { kind: 'community', item } : null;
+  }
+  if (param.startsWith('town-')) {
+    const id = param.slice(5);
+    const item = TEMA_TOWNS_REGISTRY.find((t) => t.id === id);
+    return item ? { kind: 'town', item } : null;
+  }
+  if (param.startsWith('key-')) {
+    const id = param.slice(4);
+    const item = GEO_LOCATIONS_REGISTRY.find((l) => l.id === id);
+    return item ? { kind: 'landmark', item } : null;
+  }
+  const poi = TEMA_POIS_REGISTRY.find((p) => p.id === param);
+  return poi ? { kind: 'poi', item: poi } : null;
 }
 
 export function findNearbyLocations(

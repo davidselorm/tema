@@ -12,9 +12,12 @@ import {
   buildMeasureGeoJson,
   buildMeridianLineGeoJson,
   buildPoisGeoJson,
+  buildRadiusCircleGeoJson,
+  buildRouteGeoJson,
   buildSelectionGeoJson,
   buildTownsGeoJson,
   formatMeridianOffset,
+  type ActiveRoute,
   type AtlasLayers,
   type AtlasSelection,
   type BasemapId,
@@ -24,6 +27,7 @@ import {
 
 export interface AtlasMapHandle {
   flyTo: (longitude: number, latitude: number, zoom?: number, pitch?: number) => void;
+  fitCoordinates: (coordinates: ReadonlyArray<[number, number]>) => void;
   resetOverview: () => void;
   zoomIn: () => void;
   zoomOut: () => void;
@@ -36,6 +40,8 @@ interface AtlasMapProps {
   layers: AtlasLayers;
   poiCategoryFilter: PoiCategory | 'all';
   selection: AtlasSelection;
+  radiusKm: number | null;
+  activeRoute: ActiveRoute | null;
   is3D: boolean;
   measureMode: boolean;
   measurePoints: readonly MeasurePoint[];
@@ -53,6 +59,8 @@ const SRC_COMMUNITIES = 'tema-communities';
 const SRC_LANDMARKS = 'tema-landmarks';
 const SRC_POIS = 'tema-pois';
 const SRC_SELECTION = 'tema-selection';
+const SRC_RADIUS = 'tema-radius';
+const SRC_ROUTE = 'tema-route';
 const SRC_MEASURE = 'tema-measure';
 const LAYER_3D_BUILDINGS = 'tema-3d-buildings';
 
@@ -97,9 +105,10 @@ function mount3DBuildings(map: maplibregl.Map, isLightBasemap: boolean, visible:
   const style = map.getStyle();
   if (!style?.sources || !style.sources['openmaptiles']) return;
 
-  // Insert 3D buildings beneath the first symbol label layer for crisp cartographic legibility
   const labelLayerId = style.layers?.find(
-    (layer) => layer.type === 'symbol' && (layer.layout as Record<string, unknown> | undefined)?.['text-field'],
+    (layer) =>
+      layer.type === 'symbol' &&
+      (layer.layout as Record<string, unknown> | undefined)?.['text-field'],
   )?.id;
 
   try {
@@ -135,19 +144,59 @@ function mount3DBuildings(map: maplibregl.Map, isLightBasemap: boolean, visible:
   }
 }
 
+function getRadiusData(selection: AtlasSelection, radiusKm: number | null) {
+  const c = selection?.item.coordinates;
+  if (!c || !radiusKm) return buildRadiusCircleGeoJson(0, 0, null);
+  return buildRadiusCircleGeoJson(c.latitude, c.longitude, radiusKm);
+}
+
 function mountTemaLayers(
   map: maplibregl.Map,
   isLightBasemap: boolean,
   layers: AtlasLayers,
   poiCategoryFilter: PoiCategory | 'all',
   selection: AtlasSelection,
+  radiusKm: number | null,
+  activeRoute: ActiveRoute | null,
   measurePoints: readonly MeasurePoint[],
   is3D: boolean,
 ) {
-  // 0. 3D Building Extrusions (when supported by vector basemap)
+  // 0. 3D Building Extrusions
   mount3DBuildings(map, isLightBasemap, is3D);
 
-  // 1. Prime Meridian 0° Line
+  // 1. Proximity Radius Ring (under pins)
+  if (!map.getSource(SRC_RADIUS)) {
+    map.addSource(SRC_RADIUS, {
+      type: 'geojson',
+      data: getRadiusData(selection, radiusKm),
+    });
+  }
+  if (!map.getLayer('radius-fill')) {
+    map.addLayer({
+      id: 'radius-fill',
+      type: 'fill',
+      source: SRC_RADIUS,
+      paint: {
+        'fill-color': isLightBasemap ? '#C85A32' : '#D4A359',
+        'fill-opacity': 0.1,
+      },
+    });
+  }
+  if (!map.getLayer('radius-outline')) {
+    map.addLayer({
+      id: 'radius-outline',
+      type: 'line',
+      source: SRC_RADIUS,
+      paint: {
+        'line-color': isLightBasemap ? '#C85A32' : '#D4A359',
+        'line-width': 1.75,
+        'line-dasharray': [4, 3],
+        'line-opacity': 0.8,
+      },
+    });
+  }
+
+  // 2. Prime Meridian 0° Line
   if (!map.getSource(SRC_MERIDIAN)) {
     map.addSource(SRC_MERIDIAN, {
       type: 'geojson',
@@ -190,7 +239,56 @@ function mountTemaLayers(
     });
   }
 
-  // 2. Active Selection Ring
+  // 3. Live OSRM Road Route Layer
+  if (!map.getSource(SRC_ROUTE)) {
+    map.addSource(SRC_ROUTE, {
+      type: 'geojson',
+      data: buildRouteGeoJson(activeRoute),
+    });
+  }
+  if (!map.getLayer('route-casing')) {
+    map.addLayer({
+      id: 'route-casing',
+      type: 'line',
+      source: SRC_ROUTE,
+      filter: ['==', ['get', 'kind'], 'route-line'],
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': isLightBasemap ? '#FFFFFF' : '#0D0C0A',
+        'line-width': 7.5,
+        'line-opacity': 0.85,
+      },
+    });
+  }
+  if (!map.getLayer('route-line')) {
+    map.addLayer({
+      id: 'route-line',
+      type: 'line',
+      source: SRC_ROUTE,
+      filter: ['==', ['get', 'kind'], 'route-line'],
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': '#2563EB',
+        'line-width': 4.2,
+      },
+    });
+  }
+  if (!map.getLayer('route-endpoints')) {
+    map.addLayer({
+      id: 'route-endpoints',
+      type: 'circle',
+      source: SRC_ROUTE,
+      filter: ['!=', ['get', 'kind'], 'route-line'],
+      paint: {
+        'circle-radius': 6.5,
+        'circle-color': ['match', ['get', 'kind'], 'route-start', '#16A34A', '#2563EB'],
+        'circle-stroke-width': 2.5,
+        'circle-stroke-color': '#FFFFFF',
+      },
+    });
+  }
+
+  // 4. Active Selection Ring
   if (!map.getSource(SRC_SELECTION)) {
     map.addSource(SRC_SELECTION, {
       type: 'geojson',
@@ -213,25 +311,70 @@ function mountTemaLayers(
     });
   }
 
-  // 3. Tema POIs (219 color-coded landmarks across 8 categories)
+  // 5. Clustered Tema POIs (219 color-coded landmarks across 8 categories)
   if (!map.getSource(SRC_POIS)) {
     map.addSource(SRC_POIS, {
       type: 'geojson',
       data: buildPoisGeoJson(poiCategoryFilter),
+      cluster: true,
+      clusterMaxZoom: 13,
+      clusterRadius: 42,
     });
   }
   const poiVis = layers.pois ? 'visible' : 'none';
+  if (!map.getLayer('poi-clusters')) {
+    map.addLayer({
+      id: 'poi-clusters',
+      type: 'circle',
+      source: SRC_POIS,
+      filter: ['has', 'point_count'],
+      layout: { visibility: poiVis },
+      paint: {
+        'circle-color': [
+          'step',
+          ['get', 'point_count'],
+          isLightBasemap ? '#1E293B' : '#D4A359',
+          10,
+          '#C85A32',
+          25,
+          '#9E3E1D',
+        ],
+        'circle-radius': ['step', ['get', 'point_count'], 14, 10, 18, 25, 22],
+        'circle-opacity': 0.88,
+        'circle-stroke-width': 2,
+        'circle-stroke-color': isLightBasemap ? '#F4EFE6' : '#0D0C0A',
+      },
+    });
+  }
+  if (!map.getLayer('poi-cluster-count')) {
+    map.addLayer({
+      id: 'poi-cluster-count',
+      type: 'symbol',
+      source: SRC_POIS,
+      filter: ['has', 'point_count'],
+      layout: {
+        visibility: poiVis,
+        'text-field': '{point_count_abbreviated}',
+        'text-font': ['Noto Sans Bold'],
+        'text-size': 11,
+      },
+      paint: {
+        'text-color': isLightBasemap ? '#F4EFE6' : '#0D0C0A',
+      },
+    });
+  }
   if (!map.getLayer('poi-dot')) {
     map.addLayer({
       id: 'poi-dot',
       type: 'circle',
       source: SRC_POIS,
+      filter: ['!', ['has', 'point_count']],
       layout: { visibility: poiVis },
       paint: {
-        'circle-radius': ['interpolate', ['linear'], ['zoom'], 10.5, 3.6, 13.5, 6, 16, 8],
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 10.5, 4.2, 13.5, 6.2, 16, 8],
         'circle-color': ['get', 'color'],
-        'circle-opacity': 0.92,
-        'circle-stroke-width': 1.25,
+        'circle-opacity': 0.94,
+        'circle-stroke-width': 1.35,
         'circle-stroke-color': isLightBasemap ? '#F4EFE6' : '#0D0C0A',
       },
     });
@@ -241,6 +384,7 @@ function mountTemaLayers(
       id: 'poi-label',
       type: 'symbol',
       source: SRC_POIS,
+      filter: ['!', ['has', 'point_count']],
       minzoom: 13.2,
       layout: {
         visibility: poiVis,
@@ -258,7 +402,7 @@ function mountTemaLayers(
     });
   }
 
-  // 4. Greater Tema Towns & Enclaves (26 towns)
+  // 6. Greater Tema Towns & Enclaves (26 towns)
   if (!map.getSource(SRC_TOWNS)) {
     map.addSource(SRC_TOWNS, {
       type: 'geojson',
@@ -314,7 +458,7 @@ function mountTemaLayers(
     });
   }
 
-  // 5. Communities Layer (26 planned districts)
+  // 7. Communities Layer (26 planned districts)
   if (!map.getSource(SRC_COMMUNITIES)) {
     map.addSource(SRC_COMMUNITIES, {
       type: 'geojson',
@@ -370,7 +514,7 @@ function mountTemaLayers(
     });
   }
 
-  // 6. Flagship Landmarks Layer (Port, Lagoon, GHACEM, Fishing Harbour)
+  // 8. Flagship Landmarks Layer
   if (!map.getSource(SRC_LANDMARKS)) {
     map.addSource(SRC_LANDMARKS, {
       type: 'geojson',
@@ -426,7 +570,7 @@ function mountTemaLayers(
     });
   }
 
-  // 7. Interactive Distance Measurement Layer
+  // 9. Interactive Distance Measurement Layer
   if (!map.getSource(SRC_MEASURE)) {
     map.addSource(SRC_MEASURE, {
       type: 'geojson',
@@ -468,6 +612,8 @@ export const AtlasMap = forwardRef<AtlasMapHandle, AtlasMapProps>(function Atlas
     layers,
     poiCategoryFilter,
     selection,
+    radiusKm,
+    activeRoute,
     is3D,
     measureMode,
     measurePoints,
@@ -489,6 +635,8 @@ export const AtlasMap = forwardRef<AtlasMapHandle, AtlasMapProps>(function Atlas
   const layersRef = useRef(layers);
   const poiCategoryRef = useRef(poiCategoryFilter);
   const selectionRef = useRef(selection);
+  const radiusRef = useRef(radiusKm);
+  const routeRef = useRef(activeRoute);
   const basemapRef = useRef(basemap);
   const is3DRef = useRef(is3D);
   const measureModeRef = useRef(measureMode);
@@ -503,6 +651,8 @@ export const AtlasMap = forwardRef<AtlasMapHandle, AtlasMapProps>(function Atlas
   layersRef.current = layers;
   poiCategoryRef.current = poiCategoryFilter;
   selectionRef.current = selection;
+  radiusRef.current = radiusKm;
+  routeRef.current = activeRoute;
   is3DRef.current = is3D;
   measureModeRef.current = measureMode;
   measurePointsRef.current = measurePoints;
@@ -522,6 +672,13 @@ export const AtlasMap = forwardRef<AtlasMapHandle, AtlasMapProps>(function Atlas
         speed: 0.95,
         curve: 1.35,
       });
+    },
+    fitCoordinates(coordinates) {
+      const map = mapRef.current;
+      if (!map || coordinates.length < 2) return;
+      const bounds = new maplibregl.LngLatBounds(coordinates[0], coordinates[0]);
+      for (const coord of coordinates) bounds.extend(coord);
+      map.fitBounds(bounds, { padding: { top: 90, bottom: 90, left: 410, right: 410 }, duration: 900 });
     },
     resetOverview() {
       mapRef.current?.flyTo({
@@ -591,6 +748,8 @@ export const AtlasMap = forwardRef<AtlasMapHandle, AtlasMapProps>(function Atlas
         layersRef.current,
         poiCategoryRef.current,
         selectionRef.current,
+        radiusRef.current,
+        routeRef.current,
         measurePointsRef.current,
         is3DRef.current,
       );
@@ -605,6 +764,25 @@ export const AtlasMap = forwardRef<AtlasMapHandle, AtlasMapProps>(function Atlas
         latitude: event.lngLat.lat,
         longitude: event.lngLat.lng,
       });
+    });
+
+    // Click on POI cluster -> zoom smoothly into cluster
+    map.on('click', 'poi-clusters', async (event) => {
+      if (measureModeRef.current) return;
+      const feat = event.features?.[0];
+      const clusterId = Number(feat?.properties?.cluster_id);
+      const source = map.getSource(SRC_POIS) as maplibregl.GeoJSONSource | undefined;
+      if (!feat || feat.geometry.type !== 'Point' || !source || Number.isNaN(clusterId)) return;
+      try {
+        const zoom = await source.getClusterExpansionZoom(clusterId);
+        map.easeTo({
+          center: feat.geometry.coordinates as [number, number],
+          zoom: Math.min(zoom + 0.5, 16),
+          duration: 500,
+        });
+      } catch {
+        // Ignore if cluster already expanded
+      }
     });
 
     map.on('click', 'landmark-dot', (event) => {
@@ -628,7 +806,13 @@ export const AtlasMap = forwardRef<AtlasMapHandle, AtlasMapProps>(function Atlas
       if (id) selectPoiRef.current(id);
     });
 
-    // Rich interactive hover tooltips across all pin layers
+    map.on('mouseenter', 'poi-clusters', () => {
+      if (!measureModeRef.current) map.getCanvas().style.cursor = 'pointer';
+    });
+    map.on('mouseleave', 'poi-clusters', () => {
+      map.getCanvas().style.cursor = measureModeRef.current ? 'crosshair' : '';
+    });
+
     const bindHover = (
       layerId: string,
       extract: (props: Record<string, unknown>) => { title: string; badge: string },
@@ -738,7 +922,7 @@ export const AtlasMap = forwardRef<AtlasMapHandle, AtlasMapProps>(function Atlas
     setVis(['town-halo', 'town-dot', 'town-label'], layers.towns);
     setVis(['community-halo', 'community-dot', 'community-label'], layers.districts);
     setVis(['landmark-halo', 'landmark-dot', 'landmark-label'], layers.landmarks);
-    setVis(['poi-dot', 'poi-label'], layers.pois);
+    setVis(['poi-clusters', 'poi-cluster-count', 'poi-dot', 'poi-label'], layers.pois);
     setVis(['meridian-line', 'meridian-label'], layers.meridian);
   }, [layers]);
 
@@ -750,13 +934,23 @@ export const AtlasMap = forwardRef<AtlasMapHandle, AtlasMapProps>(function Atlas
     source?.setData(buildPoisGeoJson(poiCategoryFilter));
   }, [poiCategoryFilter]);
 
-  // Sync selection highlight ring
+  // Sync selection ring & proximity radius circle
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !map.isStyleLoaded()) return;
-    const source = map.getSource(SRC_SELECTION) as maplibregl.GeoJSONSource | undefined;
-    source?.setData(buildSelectionGeoJson(selection));
-  }, [selection]);
+    const selSrc = map.getSource(SRC_SELECTION) as maplibregl.GeoJSONSource | undefined;
+    selSrc?.setData(buildSelectionGeoJson(selection));
+    const radSrc = map.getSource(SRC_RADIUS) as maplibregl.GeoJSONSource | undefined;
+    radSrc?.setData(getRadiusData(selection, radiusKm));
+  }, [selection, radiusKm]);
+
+  // Sync OSRM route geometry
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !map.isStyleLoaded()) return;
+    const routeSrc = map.getSource(SRC_ROUTE) as maplibregl.GeoJSONSource | undefined;
+    routeSrc?.setData(buildRouteGeoJson(activeRoute));
+  }, [activeRoute]);
 
   // Sync distance measurement vector geometry
   useEffect(() => {
