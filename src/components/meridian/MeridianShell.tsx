@@ -175,6 +175,12 @@ export function MeridianShell({
                     {item.label}
                   </Link>
                 ))}
+                <Link
+                  to="/design-system"
+                  className="transition-colors hover:text-[#D4A359]"
+                >
+                  System
+                </Link>
               </div>
             </div>
 

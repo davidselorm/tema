@@ -1,13 +1,8 @@
 import { Outlet } from 'react-router-dom';
 
 /**
- * Minimal Stage 1 structural application shell.
- * Floating navigation, sound controls, and transition curtains will be added in Stage 2+.
+ * Minimal structural route outlet. Page-level layout and landmarks are owned by MeridianShell.
  */
 export function AppShell() {
-  return (
-    <main>
-      <Outlet />
-    </main>
-  );
+  return <Outlet />;
 }
