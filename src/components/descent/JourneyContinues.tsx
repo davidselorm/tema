@@ -23,7 +23,7 @@ const CARDS: readonly JourneyCard[] = [
     title: 'Explore the city',
     blurb:
       'Navigate Tema’s planned communities and sourced landmarks across a live dark-mode MapLibre canvas.',
-    mediaId: 'tema-sakumo-ramsar-coast-road-01',
+    mediaId: 'tema-port-vessel-entry-5k-01',
     spanClass: 'lg:col-span-7',
     aspectClass: 'aspect-[16/9]',
   },
@@ -40,9 +40,9 @@ const CARDS: readonly JourneyCard[] = [
   {
     to: '/landmarks',
     label: '03 · Icons & Corridors',
-    title: 'Harbour, wetland, industry',
-    blurb: 'Documented landmarks spanning maritime trade, coastal wetlands, markets, and industry.',
-    mediaId: 'tema-container-terminal-night-01',
+    title: 'Harbour, motorway, wetland',
+    blurb: 'Ten sourced landmarks spanning maritime trade, coastal wetlands, motorway corridors, and industry.',
+    mediaId: 'tema-accra-motorway-mist-01',
     spanClass: 'lg:col-span-5',
     aspectClass: 'aspect-[4/3]',
   },
@@ -52,7 +52,7 @@ const CARDS: readonly JourneyCard[] = [
     title: 'Documentary photography',
     blurb:
       'Genuine photographs of Tema, each credited, licensed, and browsable in fullscreen with keyboard controls.',
-    mediaId: 'tema-fishermen-canoes-arrival-01',
+    mediaId: 'tema-fishing-port-usaid-wide-01',
     spanClass: 'lg:col-span-7',
     aspectClass: 'aspect-[16/9]',
   },

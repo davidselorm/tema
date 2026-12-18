@@ -5,7 +5,13 @@ import { DocumentaryImage } from '@/components/common/DocumentaryImage';
 import { EditorialLabel } from '@/components/ui';
 import { getMediaById } from '@/data/media/media.registry';
 
-type LandmarkCategory = 'all' | 'maritime' | 'wetland' | 'industry' | 'civic-markets';
+type LandmarkCategory =
+  | 'all'
+  | 'maritime'
+  | 'infrastructure'
+  | 'wetland'
+  | 'industry'
+  | 'civic-markets';
 
 interface Landmark {
   id: string;
@@ -25,8 +31,17 @@ const LANDMARKS: readonly Landmark[] = [
     category: 'maritime',
     categoryLabel: 'Maritime',
     fact: 'Deep-water harbour opened in 1962, serving Ghana and landlocked neighbours across West Africa.',
-    source: 'Ghana Ports and Harbours Authority / MarineRadar',
-    mediaId: 'tema-descent-harbour-cranes-01',
+    source: 'Ghana Ports and Harbours Authority / MarineRadar / U.S. Navy',
+    mediaId: 'tema-port-vessel-entry-5k-01',
+  },
+  {
+    id: 'harbour-panorama',
+    name: 'Tema Harbour Intermodal Terminals',
+    category: 'maritime',
+    categoryLabel: 'Maritime',
+    fact: 'Intermodal container berths and merchant shipping terminals linking sea freight with inland road corridors.',
+    source: 'Vispelias, Wikimedia Commons (CC BY-SA 3.0)',
+    mediaId: 'tema-harbour-panorama-5k-01',
   },
   {
     id: 'container-terminal-night',
@@ -36,6 +51,24 @@ const LANDMARKS: readonly Landmark[] = [
     fact: 'Floodlit stacks of shipping containers, gantry cranes, and docked vessels operating after dark at the Port of Tema.',
     source: 'SteKrueBe, Wikimedia Commons (CC BY-SA 3.0)',
     mediaId: 'tema-container-terminal-night-01',
+  },
+  {
+    id: 'accra-tema-motorway',
+    name: 'Accra–Tema Motorway',
+    category: 'infrastructure',
+    categoryLabel: 'Infrastructure',
+    fact: 'Historic concrete expressway connecting Accra directly to Tema’s port, industrial zone, and planned communities.',
+    source: 'Blaise Daniel Korley Ahumah, Wikimedia Commons (CC BY-SA 4.0)',
+    mediaId: 'tema-accra-motorway-mist-01',
+  },
+  {
+    id: 'valco-roundabout',
+    name: 'VALCO Roundabout',
+    category: 'infrastructure',
+    categoryLabel: 'Infrastructure',
+    fact: 'Major arterial junction connecting Tema’s heavy industrial belt, harbour access road, and residential grid.',
+    source: 'Hiroo Yamagata, Wikimedia Commons (CC BY-SA 2.0)',
+    mediaId: 'tema-valco-roundabout-01',
   },
   {
     id: 'sakumono',
@@ -52,8 +85,8 @@ const LANDMARKS: readonly Landmark[] = [
     category: 'maritime',
     categoryLabel: 'Maritime',
     fact: 'Home to hundreds of traditional wooden fishing canoes operating alongside the industrial port.',
-    source: 'Photograph: Pexels contributor 8613981',
-    mediaId: 'tema-descent-fishing-boats-aerial-01',
+    source: 'USAID in Africa, Wikimedia Commons (Public Domain)',
+    mediaId: 'tema-fishing-port-usaid-wide-01',
   },
   {
     id: 'ghacem',
@@ -87,6 +120,7 @@ const LANDMARKS: readonly Landmark[] = [
 const FILTERS: ReadonlyArray<{ id: LandmarkCategory; label: string }> = [
   { id: 'all', label: 'All' },
   { id: 'maritime', label: 'Maritime' },
+  { id: 'infrastructure', label: 'Infrastructure' },
   { id: 'wetland', label: 'Wetland' },
   { id: 'industry', label: 'Industry' },
   { id: 'civic-markets', label: 'Civic & Markets' },
@@ -111,8 +145,8 @@ export default function LandmarksPage() {
           The <span className="type-editorial normal-case italic text-[#19D8F2]">Landmarks</span>
         </h1>
         <p className="type-body-lead mt-6 max-w-2xl text-[#7892A8]">
-          {LANDMARKS.length} documented landmarks backed by verified local photography. More are
-          added as each place is confirmed against a citable source.
+          {LANDMARKS.length} documented landmarks backed by verified 2K–5.6K local photography. More
+          are added as each place is confirmed against a citable source.
         </p>
 
         <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

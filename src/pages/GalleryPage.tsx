@@ -30,7 +30,7 @@ export default function GalleryPage() {
   const [active, setActive] = useState<MediaAsset | null>(null);
 
   const heroAsset = useMemo(
-    () => getMediaById('tema-container-terminal-night-01') ?? MEDIA_MANIFEST.assets[0],
+    () => getMediaById('tema-port-vessel-entry-5k-01') ?? MEDIA_MANIFEST.assets[0],
     [],
   );
 
