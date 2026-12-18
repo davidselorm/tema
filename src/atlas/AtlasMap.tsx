@@ -3,12 +3,14 @@ import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { WebGLFallback } from '@/components/common/WebGLFallback';
 import { useDeviceStore } from '@/state/useDeviceStore';
+import type { PoiCategory } from '@/data/geography/pois.registry';
 import {
   BASEMAP_OPTIONS,
   INITIAL_CAMERA,
   buildCommunitiesGeoJson,
   buildLandmarksGeoJson,
   buildMeridianLineGeoJson,
+  buildPoisGeoJson,
   buildSelectionGeoJson,
   type AtlasLayers,
   type AtlasSelection,
@@ -28,21 +30,25 @@ export interface AtlasMapHandle {
 interface AtlasMapProps {
   basemap: BasemapId;
   layers: AtlasLayers;
+  poiCategoryFilter: PoiCategory | 'all';
   selection: AtlasSelection;
   onSelectCommunity: (communityNumber: number) => void;
   onSelectLandmark: (landmarkId: string) => void;
+  onSelectPoi: (poiId: string) => void;
   onTelemetryChange: (telemetry: CameraTelemetry) => void;
 }
 
 const SRC_MERIDIAN = 'tema-meridian';
 const SRC_COMMUNITIES = 'tema-communities';
 const SRC_LANDMARKS = 'tema-landmarks';
+const SRC_POIS = 'tema-pois';
 const SRC_SELECTION = 'tema-selection';
 
 function mountTemaLayers(
   map: maplibregl.Map,
   isLightBasemap: boolean,
   layers: AtlasLayers,
+  poiCategoryFilter: PoiCategory | 'all',
   selection: AtlasSelection,
 ) {
   // 1. Prime Meridian 0° Line
@@ -57,9 +63,7 @@ function mountTemaLayers(
       id: 'meridian-line',
       type: 'line',
       source: SRC_MERIDIAN,
-      layout: {
-        visibility: layers.meridian ? 'visible' : 'none',
-      },
+      layout: { visibility: layers.meridian ? 'visible' : 'none' },
       paint: {
         'line-color': isLightBasemap ? '#C85A32' : '#D4A359',
         'line-width': 1.5,
@@ -90,7 +94,7 @@ function mountTemaLayers(
     });
   }
 
-  // 2. Active Selection Ring (sits beneath dots)
+  // 2. Active Selection Ring
   if (!map.getSource(SRC_SELECTION)) {
     map.addSource(SRC_SELECTION, {
       type: 'geojson',
@@ -108,12 +112,57 @@ function mountTemaLayers(
         'circle-opacity': 0.22,
         'circle-stroke-width': 1.5,
         'circle-stroke-color': isLightBasemap ? '#C85A32' : '#D4A359',
-        'circle-stroke-opacity': 0.75,
+        'circle-stroke-opacity': 0.8,
       },
     });
   }
 
-  // 3. Communities Layer
+  // 3. Tema POIs (188 color-coded landmarks: schools, sports, hospitals, hotels, dining, parks, churches, civic)
+  if (!map.getSource(SRC_POIS)) {
+    map.addSource(SRC_POIS, {
+      type: 'geojson',
+      data: buildPoisGeoJson(poiCategoryFilter),
+    });
+  }
+  const poiVis = layers.pois ? 'visible' : 'none';
+  if (!map.getLayer('poi-dot')) {
+    map.addLayer({
+      id: 'poi-dot',
+      type: 'circle',
+      source: SRC_POIS,
+      layout: { visibility: poiVis },
+      paint: {
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 3.8, 14, 6.2, 16, 8],
+        'circle-color': ['get', 'color'],
+        'circle-opacity': 0.92,
+        'circle-stroke-width': 1.25,
+        'circle-stroke-color': isLightBasemap ? '#F4EFE6' : '#0D0C0A',
+      },
+    });
+  }
+  if (!map.getLayer('poi-label')) {
+    map.addLayer({
+      id: 'poi-label',
+      type: 'symbol',
+      source: SRC_POIS,
+      minzoom: 13.2,
+      layout: {
+        visibility: poiVis,
+        'text-field': ['get', 'name'],
+        'text-font': ['Noto Sans Bold'],
+        'text-size': 10.5,
+        'text-offset': [0, 1.35],
+        'text-max-width': 13,
+      },
+      paint: {
+        'text-color': isLightBasemap ? '#141210' : '#F4EFE6',
+        'text-halo-color': isLightBasemap ? '#F4EFE6' : '#0D0C0A',
+        'text-halo-width': 1.6,
+      },
+    });
+  }
+
+  // 4. Communities Layer (26 planned districts)
   if (!map.getSource(SRC_COMMUNITIES)) {
     map.addSource(SRC_COMMUNITIES, {
       type: 'geojson',
@@ -142,12 +191,7 @@ function mountTemaLayers(
       layout: { visibility: distVis },
       paint: {
         'circle-radius': 5.5,
-        'circle-color': [
-          'case',
-          ['==', ['get', 'status'], 'verified'],
-          isLightBasemap ? '#141210' : '#F4EFE6',
-          '#8A8175',
-        ],
+        'circle-color': isLightBasemap ? '#141210' : '#F4EFE6',
         'circle-stroke-width': 1.75,
         'circle-stroke-color': isLightBasemap ? '#F4EFE6' : '#0D0C0A',
       },
@@ -174,7 +218,7 @@ function mountTemaLayers(
     });
   }
 
-  // 4. Landmarks Layer
+  // 5. Flagship Landmarks Layer (Port, Lagoon, GHACEM, Fishing Harbour)
   if (!map.getSource(SRC_LANDMARKS)) {
     map.addSource(SRC_LANDMARKS, {
       type: 'geojson',
@@ -202,7 +246,7 @@ function mountTemaLayers(
       source: SRC_LANDMARKS,
       layout: { visibility: landVis },
       paint: {
-        'circle-radius': 7,
+        'circle-radius': 7.5,
         'circle-color': isLightBasemap ? '#C85A32' : '#D4A359',
         'circle-stroke-width': 2,
         'circle-stroke-color': isLightBasemap ? '#F4EFE6' : '#0D0C0A',
@@ -232,7 +276,16 @@ function mountTemaLayers(
 }
 
 export const AtlasMap = forwardRef<AtlasMapHandle, AtlasMapProps>(function AtlasMap(
-  { basemap, layers, selection, onSelectCommunity, onSelectLandmark, onTelemetryChange },
+  {
+    basemap,
+    layers,
+    poiCategoryFilter,
+    selection,
+    onSelectCommunity,
+    onSelectLandmark,
+    onSelectPoi,
+    onTelemetryChange,
+  },
   ref,
 ) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -241,20 +294,24 @@ export const AtlasMap = forwardRef<AtlasMapHandle, AtlasMapProps>(function Atlas
   const [initFailed, setInitFailed] = useState(false);
 
   const layersRef = useRef(layers);
+  const poiCategoryRef = useRef(poiCategoryFilter);
   const selectionRef = useRef(selection);
   const basemapRef = useRef(basemap);
   const selectCommunityRef = useRef(onSelectCommunity);
   const selectLandmarkRef = useRef(onSelectLandmark);
+  const selectPoiRef = useRef(onSelectPoi);
   const telemetryRef = useRef(onTelemetryChange);
 
   layersRef.current = layers;
+  poiCategoryRef.current = poiCategoryFilter;
   selectionRef.current = selection;
   selectCommunityRef.current = onSelectCommunity;
   selectLandmarkRef.current = onSelectLandmark;
+  selectPoiRef.current = onSelectPoi;
   telemetryRef.current = onTelemetryChange;
 
   useImperativeHandle(ref, () => ({
-    flyTo(longitude, latitude, zoom = 14.2, pitch = 48) {
+    flyTo(longitude, latitude, zoom = 14.5, pitch = 48) {
       mapRef.current?.flyTo({
         center: [longitude, latitude],
         zoom,
@@ -316,21 +373,31 @@ export const AtlasMap = forwardRef<AtlasMapHandle, AtlasMapProps>(function Atlas
     const attachLayers = () => {
       const currentBasemap =
         BASEMAP_OPTIONS.find((opt) => opt.id === basemapRef.current) ?? BASEMAP_OPTIONS[0];
-      mountTemaLayers(map, currentBasemap.theme === 'light', layersRef.current, selectionRef.current);
+      mountTemaLayers(
+        map,
+        currentBasemap.theme === 'light',
+        layersRef.current,
+        poiCategoryRef.current,
+        selectionRef.current,
+      );
     };
 
     map.on('style.load', attachLayers);
 
-    map.on('click', 'community-dot', (event) => {
-      const num = Number(event.features?.[0]?.properties?.number);
-      if (num) selectCommunityRef.current(num);
-    });
     map.on('click', 'landmark-dot', (event) => {
       const id = String(event.features?.[0]?.properties?.id ?? '');
       if (id) selectLandmarkRef.current(id);
     });
+    map.on('click', 'community-dot', (event) => {
+      const num = Number(event.features?.[0]?.properties?.number);
+      if (num) selectCommunityRef.current(num);
+    });
+    map.on('click', 'poi-dot', (event) => {
+      const id = String(event.features?.[0]?.properties?.id ?? '');
+      if (id) selectPoiRef.current(id);
+    });
 
-    ['community-dot', 'landmark-dot'].forEach((layerId) => {
+    ['landmark-dot', 'community-dot', 'poi-dot'].forEach((layerId) => {
       map.on('mouseenter', layerId, () => {
         map.getCanvas().style.cursor = 'pointer';
       });
@@ -392,8 +459,17 @@ export const AtlasMap = forwardRef<AtlasMapHandle, AtlasMapProps>(function Atlas
 
     setVis(['community-halo', 'community-dot', 'community-label'], layers.districts);
     setVis(['landmark-halo', 'landmark-dot', 'landmark-label'], layers.landmarks);
+    setVis(['poi-dot', 'poi-label'], layers.pois);
     setVis(['meridian-line', 'meridian-label'], layers.meridian);
   }, [layers]);
+
+  // Sync POI category filter dynamically
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !map.isStyleLoaded()) return;
+    const source = map.getSource(SRC_POIS) as maplibregl.GeoJSONSource | undefined;
+    source?.setData(buildPoisGeoJson(poiCategoryFilter));
+  }, [poiCategoryFilter]);
 
   // Sync selection highlight ring
   useEffect(() => {

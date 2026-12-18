@@ -4,6 +4,7 @@ import { getMediaById } from '@/data/media/media.registry';
 import { formatVerificationBadge } from '@/utils/verification';
 import {
   LANDMARK_MEDIA_MAP,
+  POI_CATEGORY_MAP,
   formatMeridianOffset,
   type AtlasSelection,
 } from './atlasConfig';
@@ -31,9 +32,11 @@ export function AtlasInspector({
   const mediaAsset =
     selection.kind === 'landmark'
       ? getMediaById(LANDMARK_MEDIA_MAP[selection.item.id] ?? '')
-      : selection.item.mediaAssetIds[0]
+      : selection.kind === 'community' && selection.item.mediaAssetIds[0]
         ? getMediaById(selection.item.mediaAssetIds[0])
         : undefined;
+
+  const poiMeta = selection.kind === 'poi' ? POI_CATEGORY_MAP[selection.item.category] : null;
 
   const coordString = coords
     ? `${coords.latitude.toFixed(5)}°N, ${Math.abs(coords.longitude).toFixed(5)}°${coords.longitude < 0 ? 'W' : 'E'}`
@@ -90,10 +93,18 @@ export function AtlasInspector({
         {/* Title Row */}
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className={`font-mono-ed text-[9px] uppercase tracking-[0.2em] ${accentText}`}>
+            <p className={`flex items-center gap-1.5 font-mono-ed text-[9px] uppercase tracking-[0.2em] ${accentText}`}>
+              {poiMeta && (
+                <span
+                  className="inline-block h-2 w-2 rounded-full"
+                  style={{ backgroundColor: poiMeta.color }}
+                />
+              )}
               {selection.kind === 'community'
                 ? `District ${String(selection.item.number).padStart(2, '0')} of 26`
-                : 'Documented Landmark'}
+                : selection.kind === 'poi'
+                  ? `${poiMeta?.label} · ${selection.item.area}`
+                  : 'Flagship Landmark'}
             </p>
             <h2 className="font-serif-ed mt-1 text-3xl leading-[1.02]">
               {selection.item.name}
@@ -133,9 +144,11 @@ export function AtlasInspector({
         <p className={`mt-4 text-xs leading-relaxed ${subtleText}`}>
           {selection.kind === 'landmark'
             ? selection.item.municipalityDistinctionNote
-            : selection.item.geographicalSummary?.value ??
-              coords?.accuracyNote ??
-              `OpenStreetMap has no reliable label node for ${selection.item.name} yet.`}
+            : selection.kind === 'poi'
+              ? `Verified ${poiMeta?.label.toLowerCase()} location in ${selection.item.area}, Greater Tema.`
+              : selection.item.geographicalSummary?.value ??
+                coords?.accuracyNote ??
+                `OpenStreetMap location reference for ${selection.item.name}.`}
         </p>
 
         {/* Coordinates Box */}

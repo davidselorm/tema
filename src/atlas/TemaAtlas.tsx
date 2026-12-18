@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { COMMUNITIES_REGISTRY } from '@/data/communities/communities.registry';
 import { GEO_LOCATIONS_REGISTRY } from '@/data/geography/locations.registry';
+import { TEMA_POIS_REGISTRY, type PoiCategory } from '@/data/geography/pois.registry';
 import { AtlasMap, type AtlasMapHandle } from './AtlasMap';
 import { AtlasDirectory } from './AtlasDirectory';
 import { AtlasInspector } from './AtlasInspector';
@@ -44,8 +45,10 @@ export function TemaAtlas() {
   const [layers, setLayers] = useState<AtlasLayers>({
     districts: true,
     landmarks: true,
+    pois: true,
     meridian: true,
   });
+  const [poiCategoryFilter, setPoiCategoryFilter] = useState<PoiCategory | 'all'>('all');
   const [selection, setSelection] = useState<AtlasSelection>(null);
   const [is3D, setIs3D] = useState(false);
   const [gmtTime, setGmtTime] = useState(() => formatAccraTime());
@@ -89,9 +92,17 @@ export function TemaAtlas() {
     if (!loc) return;
     setSelection({ kind: 'landmark', item: loc });
     if (loc.coordinates) {
-      mapHandleRef.current?.flyTo(loc.coordinates.longitude, loc.coordinates.latitude, 14.0, 50);
+      mapHandleRef.current?.flyTo(loc.coordinates.longitude, loc.coordinates.latitude, 14.2, 50);
       setIs3D(true);
     }
+  }, []);
+
+  const handleSelectPoi = useCallback((poiId: string) => {
+    const poi = TEMA_POIS_REGISTRY.find((item) => item.id === poiId);
+    if (!poi) return;
+    setSelection({ kind: 'poi', item: poi });
+    mapHandleRef.current?.flyTo(poi.coordinates.longitude, poi.coordinates.latitude, 15.2, 48);
+    setIs3D(true);
   }, []);
 
   const handleResetOverview = useCallback(() => {
@@ -111,11 +122,10 @@ export function TemaAtlas() {
   const handleRecenterSelection = useCallback(() => {
     const coords = selection?.item.coordinates;
     if (coords) {
-      mapHandleRef.current?.flyTo(coords.longitude, coords.latitude, 14.5, is3D ? 50 : 0);
+      mapHandleRef.current?.flyTo(coords.longitude, coords.latitude, 15.0, is3D ? 50 : 0);
     }
   }, [selection, is3D]);
 
-  // Global keyboard shortcuts: Esc (clear), R (reset), 3 (toggle 3D)
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (
@@ -144,9 +154,11 @@ export function TemaAtlas() {
         ref={mapHandleRef}
         basemap={basemap}
         layers={layers}
+        poiCategoryFilter={poiCategoryFilter}
         selection={selection}
         onSelectCommunity={handleSelectCommunity}
         onSelectLandmark={handleSelectLandmark}
+        onSelectPoi={handleSelectPoi}
         onTelemetryChange={setTelemetry}
       />
 
@@ -167,16 +179,22 @@ export function TemaAtlas() {
         isLight={isLight}
         isOpen={directoryOpen}
         onClose={() => setDirectoryOpen(false)}
+        poiCategoryFilter={poiCategoryFilter}
+        onChangePoiCategory={(cat) => {
+          setPoiCategoryFilter(cat);
+          if (!layers.pois) setLayers((prev) => ({ ...prev, pois: true }));
+        }}
         selection={selection}
         onSelectCommunity={handleSelectCommunity}
         onSelectLandmark={handleSelectLandmark}
+        onSelectPoi={handleSelectPoi}
       />
 
       {/* Top-Right Floating Basemap & Layer Strip */}
       <div className="absolute right-3 top-3 z-20 flex flex-wrap items-center justify-end gap-2 sm:right-4 sm:top-4">
         {/* Layer Toggles */}
         <div
-          className={`hidden items-center gap-1 rounded-full border p-1 shadow-lg backdrop-blur-xl md:flex ${pillSurface}`}
+          className={`hidden items-center gap-1 rounded-full border p-1 shadow-lg backdrop-blur-xl lg:flex ${pillSurface}`}
           role="group"
           aria-label="Toggle map layers"
         >
@@ -185,8 +203,9 @@ export function TemaAtlas() {
           </span>
           {(
             [
+              { key: 'pois', label: 'Places' },
               { key: 'districts', label: 'Districts' },
-              { key: 'landmarks', label: 'Landmarks' },
+              { key: 'landmarks', label: 'Key' },
               { key: 'meridian', label: '0° Line' },
             ] as const
           ).map((item) => {
@@ -199,7 +218,7 @@ export function TemaAtlas() {
                 onClick={() =>
                   setLayers((prev) => ({ ...prev, [item.key]: !prev[item.key] }))
                 }
-                className={`cursor-pointer rounded-full px-3 py-1 font-mono-ed text-[9px] uppercase tracking-[0.16em] transition-colors ${
+                className={`cursor-pointer rounded-full px-3 py-1 font-mono-ed text-[9px] uppercase tracking-[0.14em] transition-colors ${
                   on
                     ? isLight
                       ? 'bg-[#141210] text-[#F4EFE6]'

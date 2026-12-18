@@ -1,0 +1,265 @@
+export type PoiCategory =
+  | 'school'
+  | 'worship'
+  | 'sports'
+  | 'hospital'
+  | 'hotel'
+  | 'recreation'
+  | 'restaurant'
+  | 'civic';
+
+export interface TemaPoi {
+  id: string;
+  name: string;
+  category: PoiCategory;
+  area: string;
+  coordinates: {
+    latitude: number;
+    longitude: number;
+    verificationStatus: 'verified';
+    accuracyNote: string;
+  };
+  sources: Array<{
+    id: string;
+    title: string;
+    publisher: string;
+    url: string;
+    accessedDate: string;
+  }>;
+}
+
+type RawPoiTuple = readonly [
+  name: string,
+  category: PoiCategory,
+  area: string,
+  latitude: number,
+  longitude: number,
+  osmType: 'n' | 'w',
+  osmId: number,
+];
+
+const ACCESSED = '2026-12-18';
+const OSM_BASE = 'https://www.openstreetmap.org';
+
+/**
+ * 188 verified OpenStreetMap points of interest across Greater Tema:
+ * schools, churches, sports venues/courts, hospitals/clinics, hotels,
+ * parks/recreation, restaurants/cafes, and civic/market landmarks.
+ */
+const RAW_TEMA_POIS: readonly RawPoiTuple[] = [
+  ['Baatsona Market', 'civic', 'Addogonno', 5.626442, -0.078819, 'n', 4468696772],
+  ['Community 1 Market', 'civic', 'Community 1', 5.64541, -0.000003, 'n', 2622097829],
+  ['Community 4 Night Market', 'civic', 'Community 4', 5.65623, -0.005241, 'n', 4544612301],
+  ['Community 8 Market', 'civic', 'Community 7', 5.66955, -0.012902, 'n', 4151841338],
+  ['Community 9 Market', 'civic', 'Community 8', 5.678067, -0.015418, 'w', 963198873],
+  ['European Fish Market', 'civic', 'Tema Newtown', 5.645395, 0.015988, 'n', 1285191171],
+  ['Farmers Market', 'civic', 'Community 11', 5.665605, -0.024154, 'n', 5695404864],
+  ['GPHA Towers', 'civic', 'Ports & Harbour', 5.634966, 0.004513, 'w', 595852621],
+  ['Greenwich Meridian Monument', 'civic', 'Community 1', 5.642876, 0.000891, 'n', 5383537322],
+  ['Lava Market', 'civic', 'Community 2', 5.634089, -0.013397, 'n', 738980919],
+  ['SOS Children\'s Village', 'civic', 'Community 10', 5.651991, -0.024242, 'n', 4400503921],
+  ['SOS Childrens Home', 'civic', 'Community 10', 5.650198, -0.027796, 'n', 2018321896],
+  ['TDC Towers', 'civic', 'Community 2', 5.631727, -0.012227, 'w', 450020894],
+  ['Tema Community Café', 'restaurant', 'Community 1', 5.647538, -0.002174, 'n', 6451405196],
+  ['Tema Timber Market', 'civic', 'Community 1', 5.654523, 0.006156, 'n', 8702006632],
+  ['Volco Aluminum Company', 'civic', 'Community 1', 5.642877, 0.01304, 'w', 666646535],
+  ['Volta Aluminum Company (VALCO)', 'civic', 'Community 4', 5.666453, 0.020266, 'w', 183371106],
+  ['Bengali Hospital', 'hospital', 'Obenyade', 5.667841, -0.02029, 'w', 358330133],
+  ['Bethel Hospital', 'hospital', 'Obenyade', 5.671878, -0.019446, 'w', 786572804],
+  ['Caiquo Hospital', 'hospital', 'Community 10', 5.652901, -0.022466, 'n', 4400510792],
+  ['Ebus Dental Clinic', 'hospital', 'Community 16', 5.637152, -0.076636, 'n', 11021793792],
+  ['Eye Clinic', 'hospital', 'Obenyade', 5.673312, -0.026288, 'w', 662049202],
+  ['G.P.H.A Clinic Tema', 'hospital', 'Ports & Harbour', 5.632682, -0.006523, 'n', 4746491621],
+  ['International Maritime Hospital Ghana', 'hospital', 'Community 2', 5.626494, -0.02677, 'w', 788661433],
+  ['Klagon Maternity Home and Clinic', 'hospital', 'Community 19', 5.664729, -0.04993, 'w', 787644965],
+  ['Lighthouse Hospital', 'hospital', 'Tema Newtown', 5.648028, 0.024328, 'w', 594675123],
+  ['Meridian Clinic', 'hospital', 'Community 1', 5.645624, -0.007262, 'w', 764528088],
+  ['Narh-Bita Hospital', 'hospital', 'Community 7', 5.657932, -0.010809, 'w', 786559578],
+  ['Pro Vita Specialist Hospital', 'hospital', 'Community 10', 5.652354, -0.019805, 'w', 786571709],
+  ['Robinson Dental Clinic', 'hospital', 'Community 18', 5.651038, -0.069258, 'n', 10943923926],
+  ['Sab Dental Clinic', 'hospital', 'Community 2', 5.6348, -0.014024, 'w', 1381960488],
+  ['Solace Hospital', 'hospital', 'Community 12', 5.678482, -0.028132, 'n', 4400481802],
+  ['St. Lucy Eye Clinic', 'hospital', 'Lashibi', 5.634594, -0.063783, 'n', 9825285017],
+  ['TMA Maternity and Children\'s Clinic', 'hospital', 'Community 1', 5.647716, -0.002661, 'n', 6292744802],
+  ['Tema General Hospital', 'hospital', 'Obenyade', 5.674168, -0.025012, 'w', 358337142],
+  ['Tema Women\'s Hospital', 'hospital', 'Obenyade', 5.665636, -0.018846, 'w', 786581483],
+  ['Valco Clinic', 'hospital', 'Community 4', 5.652421, -0.010233, 'w', 788138027],
+  ['Valco Hospital', 'hospital', 'Community 4', 5.66901, 0.034478, 'w', 786573050],
+  ['Beulah Royale Hotel', 'hotel', 'Community 10', 5.657764, -0.021362, 'n', 4400510397],
+  ['Coconut Groove Sakumono Hotel', 'hotel', 'Community 15', 5.620789, -0.07013, 'n', 12246730822],
+  ['Exotic Palace Hotel', 'hotel', 'Community 16', 5.64968, -0.078331, 'n', 10957411693],
+  ['Fort Green Hotel', 'hotel', 'Community 18', 5.643905, -0.068543, 'n', 11087173364],
+  ['His Presence Hotel', 'hotel', 'Community 15', 5.629023, -0.068391, 'n', 4095423811],
+  ['Hotel Joecarl', 'hotel', 'Community 6', 5.652535, -0.014009, 'n', 7142331130],
+  ['Hotel Majorie', 'hotel', 'Community 4', 5.651762, -0.012594, 'n', 2150915850],
+  ['Kene-Bi Hotel', 'hotel', 'Community 16', 5.63828, -0.078098, 'n', 6538506785],
+  ['Kesdem Hotel', 'hotel', 'Community 4', 5.647298, -0.014056, 'n', 5349649827],
+  ['Leonardo Guest House', 'hotel', 'Tema Newtown', 5.648631, 0.021306, 'n', 5670015389],
+  ['Lucia Hotel', 'hotel', 'Community 7', 5.668002, -0.010653, 'n', 4167445514],
+  ['Mandate Hotel', 'hotel', 'Lashibi', 5.639826, -0.06518, 'n', 5207862713],
+  ['N\'Joy Hotel', 'hotel', 'Community 13', 5.622181, -0.062256, 'n', 4311940891],
+  ['Olympic Restaurant & Guesthouse', 'hotel', 'Community 12', 5.668584, -0.027819, 'w', 788500678],
+  ['Phil Dell Hotel', 'hotel', 'Community 18', 5.64896, -0.064152, 'n', 4023936897],
+  ['Plus 33 Hotel', 'hotel', 'Community 13', 5.617181, -0.066461, 'n', 10951372924],
+  ['SOS Hermann Gmeiner Guest House', 'hotel', 'Community 10', 5.649724, -0.027491, 'n', 4400511990],
+  ['Seoul Grill Restaurant & Guesthouse', 'hotel', 'Community 11', 5.665956, -0.024541, 'n', 4400511296],
+  ['Thorn Valley Inn & Restaurant', 'hotel', 'Community 15', 5.620904, -0.068102, 'n', 12246751801],
+  ['Top Star Hotel Limited', 'hotel', 'Community 18', 5.652323, -0.069717, 'w', 1237389505],
+  ['Vienna City Hotel', 'hotel', 'Community 7', 5.669834, -0.014243, 'n', 4313597222],
+  ['Wan Tong Hotel & Restaurant', 'hotel', 'Community 6', 5.649985, -0.015981, 'n', 4349951889],
+  ['Akodjo Park', 'recreation', 'Community 4', 5.649929, -0.004396, 'w', 502839664],
+  ['Anglican Park', 'recreation', 'Tema Newtown', 5.649224, 0.024912, 'w', 1299144328],
+  ['Community 9 Park', 'recreation', 'Community 9', 5.678757, -0.015559, 'w', 963190303],
+  ['GPHA Junior Staff Club House', 'recreation', 'Community 2', 5.62937, -0.018371, 'w', 788508133],
+  ['Ghacem Club House', 'recreation', 'Community 4', 5.649776, -0.013064, 'n', 5868518747],
+  ['Kpone Beach Resort', 'recreation', 'Kpone', 5.683716, 0.055278, 'n', 4400510794],
+  ['Kwame Nkrumah Park', 'recreation', 'Community 1', 5.64572, -0.006202, 'w', 764483086],
+  ['L Lounge', 'recreation', 'Community 14', 5.628545, -0.058942, 'n', 6277285510],
+  ['Mangrove Executive Lounge and Bar', 'recreation', 'Community 17', 5.642048, -0.082047, 'n', 12153460816],
+  ['Mariners Club', 'recreation', 'Ports & Harbour', 5.632882, 0.002467, 'n', 2622097833],
+  ['Mighty / Nighty Beach', 'recreation', 'Nungua', 5.607429, -0.057392, 'w', 256558757],
+  ['Passion Bar and Night Club', 'recreation', 'Community 10', 5.65465, -0.020619, 'n', 7021448088],
+  ['Sakumono Beach', 'recreation', 'Community 3', 5.613711, -0.028682, 'n', 4838904626],
+  ['TMA Car Park', 'civic', 'Community 1', 5.647286, -0.002197, 'w', 672231611],
+  ['Tema Children\'s Park', 'recreation', 'Community 5', 5.641561, -0.009708, 'w', 764483087],
+  ['Valco Park', 'recreation', 'Community 8', 5.665146, -0.008374, 'w', 413983104],
+  ['Walibi Beach Club', 'recreation', 'Community 13', 5.609582, -0.051079, 'n', 3678130689],
+  ['Agbamami Restaurant', 'restaurant', 'Community 2', 5.627301, -0.016678, 'n', 5736294822],
+  ['Bamboo Restaurant', 'restaurant', 'Adjei Kojo', 5.676896, -0.061533, 'n', 12199078666],
+  ['Bawo\'s Continental Restaurant', 'restaurant', 'Community 17', 5.632437, -0.068857, 'n', 6746346819],
+  ['Brandenburg Restaurant', 'restaurant', 'Community 11', 5.663574, -0.02618, 'n', 4400510895],
+  ['Chop Bar (Community 1)', 'restaurant', 'Community 1', 5.636727, -0.002004, 'n', 9067026218],
+  ['De Avenue Restaurant and Bar', 'restaurant', 'Community 18', 5.648056, -0.072025, 'n', 10891372646],
+  ['Fridays Restaurant', 'restaurant', 'Community 13', 5.620823, -0.061424, 'w', 566267669],
+  ['Grab a Bite Restaurant & Catering', 'restaurant', 'Community 7', 5.66329, -0.010099, 'n', 7236425685],
+  ['Gustavs Restaurant', 'restaurant', 'Community 16', 5.637681, -0.076477, 'n', 12066473770],
+  ['Imperial Peking Chinese Restaurant', 'restaurant', 'Obenyade', 5.676743, -0.021187, 'n', 4313591616],
+  ['J\'s Coffee & Creamery Cafe', 'restaurant', 'Community 10', 5.65606, -0.016592, 'n', 5695404863],
+  ['M-Wan Game Lounge & Restaurant', 'restaurant', 'Community 7', 5.662896, -0.010317, 'n', 11091251015],
+  ['Maria\'s Restaurant', 'restaurant', 'Community 8', 5.668736, -0.014362, 'n', 6328505286],
+  ['Miami Lounge (Sport Bar & Restaurant)', 'restaurant', 'Community 16', 5.655909, -0.076075, 'n', 10957098319],
+  ['Nim Tree Under Bar', 'restaurant', 'Community 1', 5.645706, -0.00134, 'n', 6459158882],
+  ['Sylvia\'s Restaurant & Catering', 'restaurant', 'Community 6', 5.646806, -0.017688, 'n', 4400512189],
+  ['Tsing Tao Restaurant', 'restaurant', 'Community 6', 5.650847, -0.014168, 'n', 4349886694],
+  ['Adjetey Ansah Junior High School', 'school', 'Tema Newtown', 5.65714, 0.022213, 'n', 4350214794],
+  ['Anglican School Complex', 'school', 'Tema Newtown', 5.649217, 0.02508, 'n', 13316264344],
+  ['Chemu Senior High/Technical School', 'school', 'Community 4', 5.658716, -0.008048, 'w', 788344733],
+  ['Community 8 Government Basic School', 'school', 'Community 7', 5.666985, -0.01301, 'w', 375412481],
+  ['Community 8 Number 1 Government School', 'school', 'Community 7', 5.667684, -0.009208, 'w', 413983095],
+  ['Datus Complex School', 'school', 'Community 7', 5.665171, -0.012674, 'n', 2150915849],
+  ['ECG Training School', 'school', 'Community 10', 5.657344, -0.016068, 'n', 4286137018],
+  ['GTP School', 'school', 'Community 4', 5.658455, -0.004469, 'n', 4545091693],
+  ['Glory Daycare Centre (Aponkye School)', 'school', 'Obenyade', 5.676483, -0.020147, 'w', 1381190941],
+  ['KIDIZCARE Pre-School', 'school', 'Community 2', 5.629906, -0.023371, 'w', 788510832],
+  ['Lashibi Community Senior High School', 'school', 'Lashibi', 5.633636, -0.058915, 'w', 1007397908],
+  ['Leonardo School', 'school', 'Tema Newtown', 5.655401, 0.017944, 'n', 5670015416],
+  ['Manhean TMA School', 'school', 'Tema Newtown', 5.653879, 0.026916, 'n', 5670015424],
+  ['Marbs International School', 'school', 'Community 1', 5.643471, -0.006246, 'w', 764528092],
+  ['Methodist Day Senior High School, Tema', 'school', 'Obenyade', 5.670079, -0.02037, 'w', 358321391],
+  ['Methodist School', 'school', 'Tema Newtown', 5.654727, 0.017112, 'n', 5670015417],
+  ['Mexico Junior High School', 'school', 'Community 2', 5.630104, -0.011025, 'n', 2622097835],
+  ['Naval Base School', 'school', 'Tema Newtown', 5.660633, 0.029378, 'n', 4350169048],
+  ['Naylor Basic School', 'school', 'Community 4', 5.649969, -0.013459, 'w', 620889529],
+  ['Our Lady of Mercy Senior High School', 'school', 'Community 4', 5.650222, -0.008613, 'w', 725773873],
+  ['Presbyterian Senior High School, Tema', 'school', 'Community 11', 5.663215, -0.031018, 'w', 1009158906],
+  ['Queensland International School', 'school', 'Community 15', 5.617134, -0.070024, 'w', 1380433267],
+  ['Rosharon Montessori School', 'school', 'Community 12', 5.679318, -0.0269, 'w', 465674777],
+  ['SDA School', 'school', 'Tema Newtown', 5.662727, 0.032479, 'n', 5670015337],
+  ['SOS Hermann Gmeiner International College', 'school', 'Community 6', 5.648024, -0.018322, 'n', 4400481797],
+  ['Shining Star School Complex', 'school', 'Tema Newtown', 5.648295, 0.018929, 'w', 1298883152],
+  ['Sonatech Driving School', 'school', 'Community 2', 5.626416, -0.022994, 'w', 788604126],
+  ['St Paul Preparatory School', 'school', 'Community 1', 5.644861, -0.008483, 'w', 764528090],
+  ['St Peter\'s Catholic School', 'school', 'Tema Newtown', 5.654837, 0.027667, 'n', 5670015423],
+  ['St. Pauls Junior High School', 'school', 'Community 1', 5.645777, -0.007853, 'n', 4156627369],
+  ['Tema First Baptist School', 'school', 'Community 4', 5.648527, -0.012138, 'n', 2150915982],
+  ['Tema Happy Home School Complex', 'school', 'Tema Newtown', 5.649874, 0.018331, 'n', 13316225973],
+  ['Tema International School', 'school', 'Community 22', 5.70685, -0.018148, 'n', 4286137017],
+  ['Tema Manhean Senior High/Technical School', 'school', 'Tema Newtown', 5.661867, 0.027156, 'w', 1009687352],
+  ['Tema Parents\' Association School', 'school', 'Community 10', 5.655146, -0.018672, 'n', 4349873195],
+  ['Tema Ridge School', 'school', 'Community 22', 5.707626, -0.019197, 'n', 13317073142],
+  ['Tema Senior High School (TEMASCO)', 'school', 'Community 5', 5.640168, -0.012825, 'w', 452660295],
+  ['Twedaase Junior High School', 'school', 'Community 1', 5.64865, -0.003537, 'n', 6314508363],
+  ['B Park (Football Field)', 'sports', 'Tema Newtown', 5.654745, 0.02383, 'w', 594675139],
+  ['Bling Body Gym', 'sports', 'Community 18', 5.643077, -0.071952, 'n', 11087173380],
+  ['Celebrity Golf Club', 'sports', 'Community 13', 5.62799, -0.047122, 'w', 114348769],
+  ['Chinese Basketball Court', 'sports', 'Community 10', 5.654759, -0.012664, 'w', 505795836],
+  ['Community 12 Basketball Court', 'sports', 'Community 12', 5.668357, -0.031898, 'n', 12246764734],
+  ['Community 8 No. 2 Field', 'sports', 'Community 8', 5.672625, -0.013952, 'w', 963198872],
+  ['Corpus Christi School Field', 'sports', 'Community 18', 5.645277, -0.072606, 'w', 878733744],
+  ['GNPC Tennis Court', 'sports', 'Community 2', 5.629502, -0.023406, 'w', 1384563597],
+  ['GTP School Park', 'sports', 'Community 4', 5.659559, -0.004814, 'w', 505798368],
+  ['Kokompe School Park', 'sports', 'Community 4', 5.695336, 0.035554, 'w', 1530401311],
+  ['Mantse Park', 'sports', 'Tema Newtown', 5.658921, 0.026828, 'w', 550899262],
+  ['Presby Park', 'sports', 'Tema Newtown', 5.653229, 0.025895, 'w', 594675140],
+  ['Prisco Park', 'sports', 'Community 4', 5.652102, -0.007897, 'w', 678626387],
+  ['Pyvot Gym', 'sports', 'Community 2', 5.626006, -0.023467, 'n', 12818620721],
+  ['Queensland Football Pitch', 'sports', 'Community 15', 5.618696, -0.069961, 'w', 1378427336],
+  ['Real Sport Bar and Club', 'sports', 'Lashibi', 5.636778, -0.063514, 'n', 4311940790],
+  ['Secure Gym and Fitness Centres', 'sports', 'Community 15', 5.627363, -0.067861, 'n', 12246770558],
+  ['St. Michael Park', 'sports', 'Tema Newtown', 5.660444, 0.02553, 'w', 594675129],
+  ['TDC Club House Court', 'sports', 'Community 6', 5.654263, -0.013666, 'w', 844490889],
+  ['Tema Naval Base Basketball Court', 'sports', 'Tema Newtown', 5.647516, 0.022354, 'w', 1299142626],
+  ['Tema Sports Stadium', 'sports', 'Community 1', 5.639879, -0.004225, 'w', 191245166],
+  ['Christ Apostolic Church', 'worship', 'Obenyade', 5.667714, -0.019401, 'w', 358336137],
+  ['Church Mission House', 'worship', 'Tema Newtown', 5.654408, 0.027842, 'n', 4350185329],
+  ['Church of Christ, C2', 'worship', 'Community 2', 5.631662, -0.012026, 'w', 1383065258],
+  ['Church of Pentecost (C8)', 'worship', 'Community 8', 5.677517, -0.016123, 'n', 4313556918],
+  ['Church of Pentecost, C2', 'worship', 'Community 2', 5.631341, -0.011611, 'w', 1382866303],
+  ['Community 12 SDA Church', 'worship', 'Community 12', 5.669864, -0.025768, 'w', 1381931665],
+  ['Community Six SDA Church', 'worship', 'Community 4', 5.649528, -0.013616, 'w', 620889528],
+  ['Community Three SDA Church', 'worship', 'Community 2', 5.634137, -0.022374, 'n', 4496960000],
+  ['Equippers Church Ghana, Tema', 'worship', 'Community 2', 5.630868, -0.020322, 'w', 788526241],
+  ['Evangelical Presbyterian Church (Kekeli Parish)', 'worship', 'Obenyade', 5.664654, -0.020968, 'w', 1381929929],
+  ['Full Gospel Church International C12', 'worship', 'Community 12', 5.672452, -0.029233, 'w', 788486002],
+  ['God\'s Way International Church', 'worship', 'Community 9', 5.682018, -0.014493, 'n', 4350176548],
+  ['Immanuel Methodist Church', 'worship', 'Obenyade', 5.670015, -0.02149, 'n', 4350177513],
+  ['International Central Gospel Church (C12)', 'worship', 'Community 12', 5.676564, -0.029618, 'n', 4400510599],
+  ['Kekeli Evangelical Presbyterian Church', 'worship', 'Obenyade', 5.665381, -0.020602, 'n', 4400510793],
+  ['Korean Community Church of Ghana', 'worship', 'Community 2', 5.623198, -0.025197, 'w', 788492539],
+  ['Lorenz Wolf Evangelical Presbyterian Church', 'worship', 'Community 5', 5.64291, -0.007375, 'w', 502839665],
+  ['Methodist Church of Ghana, Bethel', 'worship', 'Community 8', 5.672279, -0.013574, 'n', 4313643802],
+  ['Peace Family Fellowship of One Church Worldwide', 'worship', 'Community 2', 5.625996, -0.023689, 'w', 788604122],
+  ['Pentecost Church (C4)', 'worship', 'Community 4', 5.653277, -0.00346, 'n', 8443260319],
+  ['Presbyterian Church of Ghana (Community 1)', 'worship', 'Community 1', 5.642929, 0.000508, 'n', 5680816843],
+  ['Presbyterian Church of Ghana (Redemption)', 'worship', 'Obenyade', 5.676923, -0.018297, 'n', 4313556917],
+  ['Sakumono Estates SDA Church', 'worship', 'Lashibi', 5.635185, -0.065115, 'w', 399686564],
+  ['Seaview Seventh-day Adventist Church', 'worship', 'Community 13', 5.613725, -0.045508, 'w', 558847380],
+  ['St Nicholas Orthodox Church', 'worship', 'Community 4', 5.664224, 0.042103, 'n', 4350187522],
+  ['St Paul Methodist Church', 'worship', 'Community 5', 5.644536, -0.00801, 'n', 4400481900],
+  ['St Peter\'s Catholic Church', 'worship', 'Tema Newtown', 5.655274, 0.027506, 'n', 4350185330],
+  ['St. John Methodist Church', 'worship', 'Tema Newtown', 5.650176, 0.019844, 'n', 4350212045],
+  ['St. Stephen\'s Anglican Church', 'worship', 'Community 7', 5.662747, -0.017337, 'n', 2406182494],
+  ['Tema First Baptist Church', 'worship', 'Community 4', 5.648791, -0.012128, 'n', 2150915981],
+  ['Tema Joint Church', 'worship', 'Community 7', 5.661452, -0.014835, 'w', 372627564],
+  ['The Church of Jesus Christ of Latter-Day Saints', 'worship', 'Community 10', 5.659197, -0.015811, 'w', 602252611],
+  ['The Church of Pentecost (C2)', 'worship', 'Community 2', 5.624938, -0.021754, 'w', 1380296267],
+  ['The FaithLife Church', 'worship', 'Community 2', 5.627071, -0.022758, 'w', 788490435],
+  ['Victory Bible Church — Solution Sanctuary', 'worship', 'Community 2', 5.626843, -0.028319, 'w', 788510888],
+];
+
+export const TEMA_POIS_REGISTRY: readonly TemaPoi[] = RAW_TEMA_POIS.map(
+  ([name, category, area, latitude, longitude, osmType, osmId]) => {
+    const fullType = osmType === 'n' ? 'node' : 'way';
+    return {
+      id: `poi-${osmType}-${osmId}`,
+      name,
+      category,
+      area,
+      coordinates: {
+        latitude,
+        longitude,
+        verificationStatus: 'verified',
+        accuracyNote: `OpenStreetMap ${fullType} ${osmId} in ${area}, Greater Tema.`,
+      },
+      sources: [
+        {
+          id: `osm-${fullType}-${osmId}`,
+          title: `OpenStreetMap ${fullType} ${osmId} — ${name}`,
+          publisher: 'OpenStreetMap contributors (ODbL)',
+          url: `${OSM_BASE}/${fullType}/${osmId}`,
+          accessedDate: ACCESSED,
+        },
+      ],
+    };
+  },
+);

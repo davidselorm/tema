@@ -1,35 +1,44 @@
-import { useMemo, useRef, useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, Compass, MapPin, Search, X } from 'lucide-react';
 import { COMMUNITIES_REGISTRY } from '@/data/communities/communities.registry';
 import { GEO_LOCATIONS_REGISTRY } from '@/data/geography/locations.registry';
-import { formatMeridianOffset, type AtlasSelection } from './atlasConfig';
+import { TEMA_POIS_REGISTRY, type PoiCategory } from '@/data/geography/pois.registry';
+import {
+  POI_CATEGORIES,
+  POI_CATEGORY_MAP,
+  formatMeridianOffset,
+  type AtlasSelection,
+} from './atlasConfig';
 
-type DirectoryTab = 'all' | 'districts' | 'landmarks';
-type HemisphereFilter = 'all' | 'west' | 'east';
+type DirectoryTab = 'places' | 'districts' | 'flagship';
 
 interface AtlasDirectoryProps {
   isLight: boolean;
   isOpen: boolean;
   onClose: () => void;
+  poiCategoryFilter: PoiCategory | 'all';
+  onChangePoiCategory: (category: PoiCategory | 'all') => void;
   selection: AtlasSelection;
   onSelectCommunity: (communityNumber: number) => void;
   onSelectLandmark: (landmarkId: string) => void;
+  onSelectPoi: (poiId: string) => void;
 }
 
 export function AtlasDirectory({
   isLight,
   isOpen,
   onClose,
+  poiCategoryFilter,
+  onChangePoiCategory,
   selection,
   onSelectCommunity,
   onSelectLandmark,
+  onSelectPoi,
 }: AtlasDirectoryProps) {
-  const [tab, setTab] = useState<DirectoryTab>('all');
-  const [hemisphere, setHemisphere] = useState<HemisphereFilter>('all');
+  const [tab, setTab] = useState<DirectoryTab>('places');
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Press "/" to focus search
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (
@@ -45,49 +54,58 @@ export function AtlasDirectory({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  const filteredLandmarks = useMemo(() => {
-    if (tab === 'districts') return [];
-    const q = query.trim().toLowerCase();
-    return GEO_LOCATIONS_REGISTRY.filter((loc) => {
-      const lng = loc.coordinates?.longitude ?? 0;
-      if (hemisphere === 'west' && lng >= 0) return false;
-      if (hemisphere === 'east' && lng < 0) return false;
-      if (!q) return true;
+  const trimmedQuery = query.trim().toLowerCase();
+
+  const filteredPois = useMemo(() => {
+    if (tab !== 'places' && !trimmedQuery) return [];
+    return TEMA_POIS_REGISTRY.filter((poi) => {
+      if (poiCategoryFilter !== 'all' && poi.category !== poiCategoryFilter) return false;
+      if (!trimmedQuery) return true;
       return (
-        loc.name.toLowerCase().includes(q) ||
-        (loc.municipalityDistinctionNote ?? '').toLowerCase().includes(q)
+        poi.name.toLowerCase().includes(trimmedQuery) ||
+        poi.area.toLowerCase().includes(trimmedQuery) ||
+        POI_CATEGORY_MAP[poi.category].label.toLowerCase().includes(trimmedQuery)
       );
     });
-  }, [tab, hemisphere, query]);
+  }, [tab, poiCategoryFilter, trimmedQuery]);
+
+  const filteredLandmarks = useMemo(() => {
+    if (tab !== 'flagship' && !trimmedQuery) return [];
+    return GEO_LOCATIONS_REGISTRY.filter((loc) => {
+      if (!trimmedQuery) return true;
+      return (
+        loc.name.toLowerCase().includes(trimmedQuery) ||
+        (loc.municipalityDistinctionNote ?? '').toLowerCase().includes(trimmedQuery)
+      );
+    });
+  }, [tab, trimmedQuery]);
 
   const filteredCommunities = useMemo(() => {
-    if (tab === 'landmarks') return [];
-    const q = query.trim().toLowerCase();
+    if (tab !== 'districts' && !trimmedQuery) return [];
     return COMMUNITIES_REGISTRY.filter((c) => {
-      const lng = c.coordinates?.longitude ?? 0;
-      if (hemisphere === 'west' && lng >= 0) return false;
-      if (hemisphere === 'east' && lng < 0) return false;
-      if (!q) return true;
-      return c.name.toLowerCase().includes(q) || String(c.number).includes(q);
+      if (!trimmedQuery) return true;
+      return c.name.toLowerCase().includes(trimmedQuery) || String(c.number).includes(trimmedQuery);
     });
-  }, [tab, hemisphere, query]);
+  }, [tab, trimmedQuery]);
 
   if (!isOpen) return null;
 
   const panelSurface = isLight
-    ? 'border-[#141210]/14 bg-[#F4EFE6]/90 text-[#141210]'
-    : 'border-[#F4EFE6]/14 bg-[#0D0C0A]/88 text-[#F4EFE6]';
-
+    ? 'border-[#141210]/14 bg-[#F4EFE6]/92 text-[#141210]'
+    : 'border-[#F4EFE6]/14 bg-[#0D0C0A]/90 text-[#F4EFE6]';
   const subtleText = isLight ? 'text-[#6E675C]' : 'text-[#F4EFE6]/55';
   const divider = isLight ? 'border-[#141210]/10' : 'border-[#F4EFE6]/10';
   const accentText = isLight ? 'text-[#C85A32]' : 'text-[#D4A359]';
   const activeRow = isLight ? 'bg-[#C85A32]/14 text-[#141210]' : 'bg-[#D4A359]/18 text-[#F4EFE6]';
   const hoverRow = isLight ? 'hover:bg-[#141210]/5' : 'hover:bg-[#F4EFE6]/6';
 
+  const totalCount =
+    TEMA_POIS_REGISTRY.length + COMMUNITIES_REGISTRY.length + GEO_LOCATIONS_REGISTRY.length;
+
   return (
     <aside
       aria-label="Tema Atlas Directory"
-      className={`absolute bottom-14 left-3 right-3 top-16 z-20 flex flex-col overflow-hidden rounded-2xl border shadow-2xl backdrop-blur-xl transition-colors sm:bottom-12 sm:left-4 sm:right-auto sm:top-4 sm:w-[348px] ${panelSurface}`}
+      className={`absolute bottom-14 left-3 right-3 top-16 z-20 flex flex-col overflow-hidden rounded-2xl border shadow-2xl backdrop-blur-xl transition-colors sm:bottom-12 sm:left-4 sm:right-auto sm:top-4 sm:w-[362px] ${panelSurface}`}
     >
       {/* Header */}
       <div className={`border-b p-4 ${divider}`}>
@@ -105,7 +123,7 @@ export function AtlasDirectory({
                 Tema Atlas
               </h1>
               <p className={`font-mono-ed text-[9px] uppercase tracking-[0.16em] ${accentText}`}>
-                Meridian 0° · Greater Tema
+                {totalCount} Verified Locations · 0° Meridian
               </p>
             </div>
           </div>
@@ -128,7 +146,7 @@ export function AtlasDirectory({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search district or landmark…"
+            placeholder="Search schools, courts, hospitals, hotels…"
             aria-label="Search Tema Atlas"
             className={`w-full rounded-xl border py-2 pl-9 pr-10 font-mono-ed text-[11px] focus:outline-none ${
               isLight
@@ -162,21 +180,21 @@ export function AtlasDirectory({
         >
           {(
             [
-              { id: 'all', label: `All (${COMMUNITIES_REGISTRY.length + GEO_LOCATIONS_REGISTRY.length})` },
+              { id: 'places', label: `Places (${TEMA_POIS_REGISTRY.length})` },
               { id: 'districts', label: `Districts (${COMMUNITIES_REGISTRY.length})` },
-              { id: 'landmarks', label: `Sites (${GEO_LOCATIONS_REGISTRY.length})` },
+              { id: 'flagship', label: `Key (${GEO_LOCATIONS_REGISTRY.length})` },
             ] as const
           ).map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => setTab(item.id)}
-              className={`cursor-pointer rounded-lg py-1.5 font-mono-ed text-[9px] uppercase tracking-[0.14em] transition-colors ${
+              className={`cursor-pointer rounded-lg py-1.5 font-mono-ed text-[9px] uppercase tracking-[0.12em] transition-colors ${
                 tab === item.id
                   ? isLight
                     ? 'bg-[#141210] text-[#F4EFE6]'
                     : 'bg-[#F4EFE6] text-[#0D0C0A]'
-                  : `${subtleText}`
+                  : subtleText
               }`}
             >
               {item.label}
@@ -184,36 +202,54 @@ export function AtlasDirectory({
           ))}
         </div>
 
-        {/* Prime Meridian Hemisphere Filter Pills */}
-        <div className="mt-2.5 flex items-center gap-1.5">
-          {(
-            [
-              { id: 'all', label: 'All 30 Verified' },
-              { id: 'west', label: 'West of 0°' },
-              { id: 'east', label: 'East of 0°' },
-            ] as const
-          ).map((f) => (
+        {/* Category Filter Chips (synced to map!) */}
+        {(tab === 'places' || trimmedQuery.length > 0) && (
+          <div className="mt-2.5 flex flex-wrap gap-1">
             <button
-              key={f.id}
               type="button"
-              onClick={() => setHemisphere(f.id)}
-              className={`cursor-pointer rounded-full border px-2.5 py-0.5 font-mono-ed text-[9px] uppercase tracking-[0.14em] transition-colors ${
-                hemisphere === f.id
+              onClick={() => onChangePoiCategory('all')}
+              className={`cursor-pointer rounded-full border px-2.5 py-0.5 font-mono-ed text-[9px] uppercase tracking-[0.12em] transition-colors ${
+                poiCategoryFilter === 'all'
                   ? isLight
-                    ? 'border-[#C85A32] bg-[#C85A32]/12 text-[#C85A32]'
-                    : 'border-[#D4A359] bg-[#D4A359]/15 text-[#D4A359]'
+                    ? 'border-[#141210] bg-[#141210] text-[#F4EFE6]'
+                    : 'border-[#F4EFE6] bg-[#F4EFE6] text-[#0D0C0A]'
                   : `${divider} ${subtleText}`
               }`}
             >
-              {f.label}
+              All
             </button>
-          ))}
-        </div>
+            {POI_CATEGORIES.map((cat) => {
+              const active = poiCategoryFilter === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => onChangePoiCategory(active ? 'all' : cat.id)}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono-ed text-[9px] uppercase tracking-[0.12em] transition-colors ${
+                    active
+                      ? isLight
+                        ? 'border-[#141210] bg-[#141210] text-[#F4EFE6]'
+                        : 'border-[#F4EFE6] bg-[#F4EFE6] text-[#0D0C0A]'
+                      : `${divider} ${subtleText}`
+                  }`}
+                >
+                  <span
+                    className="h-1.5 w-1.5 rounded-full"
+                    style={{ backgroundColor: cat.color }}
+                  />
+                  {cat.shortLabel}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Results List */}
       <div className="atlas-scroll flex-1 overflow-y-auto px-2 py-2">
-        {filteredLandmarks.length === 0 && filteredCommunities.length === 0 ? (
+        {filteredPois.length === 0 &&
+        filteredLandmarks.length === 0 &&
+        filteredCommunities.length === 0 ? (
           <div className="px-4 py-12 text-center">
             <p className={`font-mono-ed text-[10px] uppercase tracking-[0.18em] ${subtleText}`}>
               No matching places
@@ -222,23 +258,22 @@ export function AtlasDirectory({
               type="button"
               onClick={() => {
                 setQuery('');
-                setTab('all');
-                setHemisphere('all');
+                onChangePoiCategory('all');
               }}
               className={`mt-3 cursor-pointer font-mono-ed text-[10px] uppercase tracking-[0.18em] underline ${accentText}`}
             >
-              Reset filters
+              Reset search &amp; filters
             </button>
           </div>
         ) : (
           <div className="space-y-3">
-            {/* Landmarks Group */}
+            {/* Flagship Landmarks */}
             {filteredLandmarks.length > 0 && (
               <div>
                 <p
                   className={`px-2.5 pb-1.5 font-mono-ed text-[9px] uppercase tracking-[0.2em] ${accentText}`}
                 >
-                  Key Landmarks · {filteredLandmarks.length}
+                  Flagship Landmarks · {filteredLandmarks.length}
                 </p>
                 <ul className="space-y-0.5">
                   {filteredLandmarks.map((loc) => {
@@ -267,12 +302,8 @@ export function AtlasDirectory({
                               )}
                             </div>
                           </div>
-                          <span
-                            className={`shrink-0 font-mono-ed text-[8px] uppercase tracking-[0.16em] ${
-                              loc.verificationStatus === 'verified' ? accentText : subtleText
-                            }`}
-                          >
-                            {loc.verificationStatus === 'verified' ? 'Verified' : 'Approx'}
+                          <span className={`shrink-0 font-mono-ed text-[8px] uppercase ${accentText}`}>
+                            Photo
                           </span>
                         </button>
                       </li>
@@ -282,7 +313,50 @@ export function AtlasDirectory({
               </div>
             )}
 
-            {/* Communities Group */}
+            {/* 188 Tema POIs */}
+            {filteredPois.length > 0 && (
+              <div>
+                <p
+                  className={`px-2.5 pb-1.5 font-mono-ed text-[9px] uppercase tracking-[0.2em] ${subtleText}`}
+                >
+                  {poiCategoryFilter === 'all'
+                    ? `All Landmarks & Places · ${filteredPois.length}`
+                    : `${POI_CATEGORY_MAP[poiCategoryFilter].label} · ${filteredPois.length}`}
+                </p>
+                <ul className="space-y-0.5">
+                  {filteredPois.map((poi) => {
+                    const isSelected = selection?.kind === 'poi' && selection.item.id === poi.id;
+                    const meta = POI_CATEGORY_MAP[poi.category];
+                    return (
+                      <li key={poi.id}>
+                        <button
+                          type="button"
+                          onClick={() => onSelectPoi(poi.id)}
+                          className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left transition-colors ${
+                            isSelected ? activeRow : hoverRow
+                          }`}
+                        >
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <span
+                              className="h-2.5 w-2.5 shrink-0 rounded-full"
+                              style={{ backgroundColor: meta.color }}
+                            />
+                            <div className="min-w-0">
+                              <p className="truncate text-xs font-medium">{poi.name}</p>
+                              <p className={`truncate font-mono-ed text-[9px] ${subtleText}`}>
+                                {poi.area} · {meta.shortLabel}
+                              </p>
+                            </div>
+                          </div>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+
+            {/* 26 Planned Communities */}
             {filteredCommunities.length > 0 && (
               <div>
                 <p
@@ -295,7 +369,6 @@ export function AtlasDirectory({
                     const isSelected =
                       selection?.kind === 'community' &&
                       selection.item.number === community.number;
-                    const verified = community.coordinates?.verificationStatus === 'verified';
                     return (
                       <li key={community.slug}>
                         <button
@@ -313,34 +386,16 @@ export function AtlasDirectory({
                             </span>
                             <div className="min-w-0">
                               <p className="truncate text-xs font-medium">{community.name}</p>
-                              <p className={`font-mono-ed text-[9px] ${subtleText}`}>
-                                {community.coordinates
-                                  ? formatMeridianOffset(
-                                      community.coordinates.latitude,
-                                      community.coordinates.longitude,
-                                    )
-                                  : 'Location pending'}
-                              </p>
+                              {community.coordinates && (
+                                <p className={`font-mono-ed text-[9px] ${subtleText}`}>
+                                  {formatMeridianOffset(
+                                    community.coordinates.latitude,
+                                    community.coordinates.longitude,
+                                  )}
+                                </p>
+                              )}
                             </div>
                           </div>
-                          <span
-                            className={`h-2 w-2 shrink-0 rounded-full ${
-                              verified
-                                ? isLight
-                                  ? 'bg-[#141210]'
-                                  : 'bg-[#F4EFE6]'
-                                : community.coordinates
-                                  ? 'bg-[#D4A359]'
-                                  : 'bg-[#C85A32]/65'
-                            }`}
-                            title={
-                              verified
-                                ? 'Verified OSM node'
-                                : community.coordinates
-                                  ? 'Approximate hint'
-                                  : 'Pending verification'
-                            }
-                          />
                         </button>
                       </li>
                     );

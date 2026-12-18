@@ -1,5 +1,10 @@
 import { COMMUNITIES_REGISTRY } from '@/data/communities/communities.registry';
 import { GEO_LOCATIONS_REGISTRY } from '@/data/geography/locations.registry';
+import {
+  TEMA_POIS_REGISTRY,
+  type PoiCategory,
+  type TemaPoi,
+} from '@/data/geography/pois.registry';
 import type { CommunityProfile, GeoLocationRecord } from '@/types';
 
 export type BasemapId = 'obsidian' | 'paper' | 'liberty';
@@ -47,14 +52,38 @@ export const LANDMARK_MEDIA_MAP: Record<string, string> = {
   'tema-fishing-harbour': 'tema-fishing-port-usaid-wide-01',
 };
 
+export interface PoiCategoryMeta {
+  id: PoiCategory;
+  label: string;
+  shortLabel: string;
+  color: string;
+}
+
+export const POI_CATEGORIES: readonly PoiCategoryMeta[] = [
+  { id: 'school', label: 'Schools & Colleges', shortLabel: 'Schools', color: '#EAB308' },
+  { id: 'sports', label: 'Sports, Courts & Fields', shortLabel: 'Sports', color: '#84CC16' },
+  { id: 'hospital', label: 'Hospitals & Clinics', shortLabel: 'Hospitals', color: '#38BDF8' },
+  { id: 'hotel', label: 'Hotels & Stays', shortLabel: 'Hotels', color: '#FB7185' },
+  { id: 'restaurant', label: 'Restaurants & Cafes', shortLabel: 'Dining', color: '#F97316' },
+  { id: 'recreation', label: 'Parks, Beaches & Clubs', shortLabel: 'Parks', color: '#34D399' },
+  { id: 'worship', label: 'Churches & Worship', shortLabel: 'Churches', color: '#A78BFA' },
+  { id: 'civic', label: 'Markets & Civic', shortLabel: 'Civic', color: '#D4A359' },
+];
+
+export const POI_CATEGORY_MAP: Record<PoiCategory, PoiCategoryMeta> = Object.fromEntries(
+  POI_CATEGORIES.map((c) => [c.id, c]),
+) as Record<PoiCategory, PoiCategoryMeta>;
+
 export type AtlasSelection =
   | { kind: 'community'; item: CommunityProfile }
   | { kind: 'landmark'; item: GeoLocationRecord }
+  | { kind: 'poi'; item: TemaPoi }
   | null;
 
 export interface AtlasLayers {
   districts: boolean;
   landmarks: boolean;
+  pois: boolean;
   meridian: boolean;
 }
 
@@ -66,10 +95,6 @@ export interface CameraTelemetry {
   pitch: number;
 }
 
-/**
- * Calculates horizontal east-west distance from the Prime Meridian (0° longitude)
- * at the given latitude in kilometres.
- */
 export function formatMeridianOffset(latitude: number, longitude: number): string {
   const kmPerDegLng = 111.32 * Math.cos((latitude * Math.PI) / 180);
   const km = Math.abs(longitude) * kmPerDegLng;
@@ -143,6 +168,29 @@ export function buildLandmarksGeoJson(): GeoJSON.FeatureCollection<GeoJSON.Point
           ]
         : [],
     ),
+  };
+}
+
+export function buildPoisGeoJson(
+  categoryFilter: PoiCategory | 'all',
+): GeoJSON.FeatureCollection<GeoJSON.Point> {
+  return {
+    type: 'FeatureCollection',
+    features: TEMA_POIS_REGISTRY.filter(
+      (poi) => categoryFilter === 'all' || poi.category === categoryFilter,
+    ).map((poi) => ({
+      type: 'Feature' as const,
+      properties: {
+        id: poi.id,
+        name: poi.name,
+        category: poi.category,
+        color: POI_CATEGORY_MAP[poi.category].color,
+      },
+      geometry: {
+        type: 'Point' as const,
+        coordinates: [poi.coordinates.longitude, poi.coordinates.latitude],
+      },
+    })),
   };
 }
 
